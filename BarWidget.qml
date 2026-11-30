@@ -23,17 +23,20 @@ BarWidget {
   readonly property var location: Model.effectiveLocation(config, weatherLocation)
   property var day: null
 
-  readonly property string displayText: Model.barText(day, config)
+  // The texts follow Omarchy's language, live.
+  readonly property Language language: Language {}
+  readonly property var tr: language.lookup
+
+  readonly property string displayText: Model.barText(day, config, tr)
 
   // Alert color during the first minutes of a prayer and the last five
   // minutes before it.
   readonly property bool highlighted: day !== null
     && (day.nowActive || (day.next !== null && day.next.isPrayer && day.remainingMs <= 5 * 60000))
 
-  // Vertical bar: a narrow column, so the name and then the time remaining.
-  readonly property var verticalLines: day === null || day.next === null
-    ? [""]
-    : [Model.label(day.next.key).slice(0, 3), Model.formatCountdown(day.remainingMs).replace(/\s+/g, "")]
+  // Vertical bar: a narrow column, so a short name and then the time
+  // remaining.
+  readonly property var verticalLines: Model.barLines(day, tr)
 
   function recompute() {
     root.day = Model.buildDay(new Date(), root.config, root.location)
@@ -187,7 +190,7 @@ BarWidget {
     horizontalMargin: 8.75
     verticalPadding: 8.75
     active: root.highlighted
-    tooltipText: Model.tooltipText(root.day)
+    tooltipText: Model.tooltipText(root.day, root.tr)
     // A text to read, not an icon to press: no press effect.
     pressFeedbackButtons: Qt.NoButton
 

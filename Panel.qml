@@ -8,7 +8,9 @@ import "lib/Model.js" as Model
 // times, the date, the location and the calculation method.
 //
 // It has no data of its own: it reads the day computed by the widget that
-// hosts it (hostWidget.day), recomputed every five seconds.
+// hosts it (hostWidget.day), recomputed every five seconds. Its texts follow
+// Omarchy's language; for a right-to-left language, KeyboardPanel mirrors the
+// layout.
 Panel {
   id: root
   moduleName: Model.PLUGIN_ID
@@ -26,30 +28,30 @@ Panel {
   readonly property var config: hostWidget ? hostWidget.config : Model.defaults()
   readonly property real nowMs: day ? day.now.getTime() : Date.now()
 
+  readonly property Language language: Language {}
+  readonly property var tr: language.lookup
+
+  // The Arabic catalog whatever the language: the rows show the Arabic names
+  // beside the interface's.
+  readonly property WatchedFile arabicCatalog: WatchedFile {
+    path: root.language.catalogs.catalogPath("ar")
+  }
+  readonly property var arabicNames: Model.catalogLookup(arabicCatalog.text)
+
   readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.rgba(fg.r, fg.g, fg.b, 0.6)
   readonly property color faint: Qt.rgba(fg.r, fg.g, fg.b, 0.25)
   readonly property color accent: bar ? bar.urgent : Commons.Color.urgent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
-  readonly property string headline: {
-    if (!day) return "Horaires de prière"
-    if (day.nowActive) return "C'est l'heure " + Model.OF_PRAYER[day.current.key]
-    if (!day.next) return "Horaires de prière"
-    return Model.label(day.next.key) + " à " + Model.formatTime(day.next.date)
-  }
+  readonly property string headline: Model.panelHeadline(day, tr)
+  readonly property string subline: Model.panelSubline(day, tr)
+  readonly property string locationLine: day ? Model.locationText(day.location, tr) : ""
 
-  readonly property string subline: {
-    if (!day || !day.next) return ""
-    if (day.nowActive) return "Ensuite : " + Model.label(day.next.key) + " à " + Model.formatTime(day.next.date)
-    return Model.formatCountdownLong(day.remainingMs)
-  }
-
-  readonly property string locationLine: {
-    if (!day) return ""
-    var text = Model.locationText(day.location)
-    return day.location.source === "omarchy" ? text + " (position météo d'Omarchy)" : text
-  }
+  // Today's date in Omarchy's language, written the way Omarchy's clock
+  // writes dates.
+  readonly property string dateLine: new Date(nowMs)
+    .toLocaleDateString(Qt.locale(Commons.I18n.formatLocale), tr.t("panel.dateFormat"))
 
   function isNext(row) {
     return day !== null && day.next !== null && day.next.dayOffset === 0 && day.next.key === row.key
@@ -152,18 +154,20 @@ Panel {
                 anchors.leftMargin: Style.space(10)
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
-                text: Model.label(row.modelData.key)
+                text: Model.label(row.modelData.key, root.tr)
                 color: row.textColor
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.subtitle
                 font.bold: row.isNextRow
               }
 
+              // The Arabic name, unless the interface already reads in Arabic.
               Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
+                visible: root.language.code !== "ar"
                 textFormat: Text.PlainText
-                text: Model.LABELS_AR[row.modelData.key]
+                text: Model.label(row.modelData.key, root.arabicNames)
                 color: row.isNextRow ? row.textColor : root.faint
                 font.pixelSize: Style.font.body
               }
@@ -173,7 +177,7 @@ Panel {
                 anchors.rightMargin: Style.space(10)
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
-                text: Model.formatTime(row.modelData.date)
+                text: Model.formatTime(row.modelData.date, root.tr)
                 color: row.textColor
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.subtitle
@@ -189,10 +193,7 @@ Panel {
           visible: root.day === null
           wrapMode: Text.Wrap
           textFormat: Text.PlainText
-          text: "Aucune position configurée.\n\n"
-            + "Renseignez latitude et longitude dans ~/.config/salat/config.json, "
-            + "ou réglez la position météo d'Omarchy :\n"
-            + "omarchy-weather-location --set Paris 48.8566,2.3522"
+          text: Model.noLocationText(root.tr)
           color: root.fg
           font.family: root.fontFamily
           font.pixelSize: Style.font.body
@@ -212,7 +213,7 @@ Panel {
           Text {
             width: parent.width
             textFormat: Text.PlainText
-            text: Model.formatDateLong(new Date(root.nowMs))
+            text: root.dateLine
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
@@ -233,7 +234,7 @@ Panel {
             width: parent.width
             visible: root.day !== null
             textFormat: Text.PlainText
-            text: root.day ? root.day.methodLabel : ""
+            text: root.day ? Model.methodLabel(root.config, root.tr) : ""
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall

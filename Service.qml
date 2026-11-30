@@ -25,6 +25,9 @@ Item {
   readonly property string configDir: Model.configDir(home, Quickshell.env("XDG_CONFIG_HOME"))
   readonly property string stateDir: Model.stateDir(home, Quickshell.env("XDG_STATE_HOME"))
 
+  // Notifications and command-line answers speak Omarchy's language.
+  readonly property Language language: Language {}
+
   property var config: Model.defaults()
   property var weatherLocation: null
   readonly property var location: Model.effectiveLocation(config, weatherLocation)
@@ -142,12 +145,12 @@ Item {
   // Goes through Omarchy's tool, which respects Do Not Disturb: a held-back
   // notification stays available in the history.
   function send(alert) {
-    var t = Model.notificationText(alert)
+    var message = Model.notificationText(alert, root.language.lookup)
     Util.execArgv(["omarchy-notification-send",
       "--app-name", Model.APP_NAME,
-      "-g", t.glyph,
+      "-g", message.glyph,
       "-u", "normal",
-      t.headline, t.body])
+      message.headline, message.body])
   }
 
   function tick() {
@@ -187,20 +190,11 @@ Item {
     target: Model.IPC_TARGET
 
     function next(): string {
-      if (!root.day) return "aucune position configurée"
-      if (!root.day.next) return "inconnu"
-      return Model.label(root.day.next.key) + " " + Model.formatTime(root.day.next.date)
-        + " (" + Model.formatCountdownLong(root.day.remainingMs) + ")"
+      return Model.commandNext(root.day, root.language.lookup)
     }
 
     function today(): string {
-      if (!root.day) return "aucune position configurée"
-      var out = []
-      for (var i = 0; i < root.day.rows.length; i++) {
-        var row = root.day.rows[i]
-        out.push(Model.label(row.key) + " " + Model.formatTime(row.date))
-      }
-      return out.join("  ")
+      return Model.commandToday(root.day, root.language.lookup)
     }
 
     function test(): void {
