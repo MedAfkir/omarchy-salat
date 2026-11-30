@@ -1,0 +1,12 @@
+{
+  "name": "omarchy-salat",
+  "private": true,
+  "description": "Outils de test du plugin Salat pour Omarchy (non requis pour l'utiliser)",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/run.js"
+  },
+  "devDependencies": {
+    "adhan": "4.4.6"
+  }
+}

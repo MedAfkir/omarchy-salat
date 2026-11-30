@@ -1,0 +1,38 @@
+{
+  "location": {
+    "name": "Paris",
+    "latitude": 48.8566,
+    "longitude": 2.3522
+  },
+  "method": "france12",
+  "custom": {
+    "fajrAngle": 12,
+    "ishaAngle": 12,
+    "ishaInterval": 0
+  },
+  "asr": "shafi",
+  "highLatitudeRule": "middleOfTheNight",
+  "offsets": {
+    "fajr": 0,
+    "sunrise": 0,
+    "dhuhr": 0,
+    "asr": 0,
+    "maghrib": 0,
+    "isha": 0
+  },
+  "display": "both",
+  "includeSunrise": true,
+  "nowMinutes": 10,
+  "notifications": {
+    "enabled": true,
+    "reminderMinutes": 0,
+    "prayers": {
+      "fajr": true,
+      "sunrise": false,
+      "dhuhr": true,
+      "asr": true,
+      "maghrib": true,
+      "isha": true
+    }
+  }
+}
