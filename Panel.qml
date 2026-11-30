@@ -4,22 +4,22 @@ import qs.Commons as Commons
 import qs.Ui
 import "lib/Model.js" as Model
 
-// Le panneau qui s'ouvre au clic sur la barre : la prochaine prière, les six
-// horaires du jour, la date, le lieu et la méthode de calcul.
+// The panel that opens on a click in the bar: the next prayer, the day's six
+// times, the date, the location and the calculation method.
 //
-// Il n'a pas de données à lui : il lit la journée calculée par le widget qui
-// l'héberge (hostWidget.day), recalculée toutes les cinq secondes.
+// It has no data of its own: it reads the day computed by the widget that
+// hosts it (hostWidget.day), recomputed every five seconds.
 Panel {
   id: root
   moduleName: Model.PLUGIN_ID
   ipcTarget: Model.PLUGIN_ID + ".panel"
   manageIpc: false
 
-  // Injectés par BarWidget.injectPanel().
+  // Injected by BarWidget.injectPanel().
   property var anchorItem: null
   property var hostWidget: null
 
-  // La barre identifie un panneau par le widget posé dans son emplacement.
+  // The bar identifies a panel by the widget placed in its slot.
   readonly property var barIdentity: hostWidget || root
 
   readonly property var day: hostWidget ? hostWidget.day : null
@@ -87,7 +87,7 @@ Panel {
         width: parent.width
         spacing: Style.space(10)
 
-        // ---- En-tête : la prochaine prière.
+        // ---- Header: the next prayer.
         Column {
           width: parent.width
           spacing: Style.space(2)
@@ -121,7 +121,7 @@ Panel {
           color: root.faint
         }
 
-        // ---- Les six horaires du jour.
+        // ---- The day's six times.
         Column {
           width: parent.width
           spacing: Style.space(2)
@@ -183,7 +183,7 @@ Panel {
           }
         }
 
-        // ---- Pas de position : expliquer comment en donner une.
+        // ---- No location: explain how to set one.
         Text {
           width: parent.width
           visible: root.day === null
@@ -204,7 +204,7 @@ Panel {
           color: root.faint
         }
 
-        // ---- Pied : date, lieu, méthode.
+        // ---- Footer: date, location, method.
         Column {
           width: parent.width
           spacing: Style.space(2)

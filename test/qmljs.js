@@ -1,8 +1,8 @@
-// Charge sous node les bibliothèques JavaScript écrites pour QML.
+// Loads under node the JavaScript libraries written for QML.
 //
-// Elles commencent par `.pragma library` et importent leurs voisines avec
-// `.import "X.js" as X`, deux directives que node ne comprend pas : on les
-// retire et on fournit les imports à la main.
+// They start with `.pragma library` and import their neighbours with
+// `.import "X.js" as X`, two directives node does not understand: they are
+// stripped and the imports are supplied by hand.
 
 const fs = require("fs")
 const path = require("path")

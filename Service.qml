@@ -4,20 +4,20 @@ import Quickshell.Io
 import qs.Commons
 import "lib/Model.js" as Model
 
-// La seule partie du plugin qui agit : les notifications.
+// The only part of the plugin that acts: the notifications.
 //
-// Omarchy monte un service une seule fois par session, alors que le widget de
-// la barre existe en un exemplaire par écran. Envoyer les notifications d'ici
-// évite d'en recevoir deux sur un bureau à deux écrans.
+// Omarchy mounts a service once per session, whereas the bar widget exists
+// once per monitor. Sending the notifications from here avoids getting two of
+// them on a two-monitor desktop.
 //
-// Le déclenchement repose sur un tic de deux secondes qui compare l'heure
-// murale au programme du jour, et non sur un minuteur armé des heures à
-// l'avance : un minuteur Qt se fige pendant la veille et ignore un changement
-// d'heure ou de fuseau, alors que tout recalculer à chaque tic reste juste.
+// Firing relies on a two-second tick that compares wall-clock time with the
+// day's schedule, not on a timer armed hours in advance: a Qt timer freezes
+// during suspend and ignores a clock or time-zone change, whereas recomputing
+// everything on each tick stays correct.
 Item {
   id: root
 
-  // Injectés par omarchy-shell au chargement.
+  // Injected by omarchy-shell on load.
   property var shell: null
   property var manifest: null
 
@@ -30,25 +30,25 @@ Item {
   readonly property var location: Model.effectiveLocation(config, weatherLocation)
   property var day: null
 
-  // Tampons des annonces déjà faites (voir Model.announceStamp), gardés sur
-  // disque : un redémarrage du shell ne doit pas répéter une annonce.
+  // Stamps of the announcements already made (see Model.announceStamp), kept
+  // on disk: a shell restart must not repeat an announcement.
   property var fired: []
 
-  // Une annonce manquée de moins de 90 secondes part quand même ; au-delà
-  // (réveil après une veille), elle est notée sans bruit.
+  // An announcement missed by less than 90 seconds is still sent; beyond that
+  // (waking up from suspend), it is recorded silently.
   readonly property int graceSeconds: 90
 
-  // Rien ne part tant que les dossiers n'existent pas et que les deux fichiers
-  // n'ont pas été lus : sinon l'état écrit au premier tic serait perdu.
+  // Nothing is sent until the directories exist and both files have been
+  // read: otherwise the state written on the first tick would be lost.
   property bool dirsReady: false
   property bool configLoaded: false
   property bool firedLoaded: false
   readonly property bool ready: dirsReady && configLoaded && firedLoaded
 
-  // ---------------------------------------------------------------- fichiers
+  // ---------------------------------------------------------------- files
 
-  // Les dossiers d'abord : une écriture atomique remplace le fichier par
-  // renommage, ce qui suppose que le dossier existe.
+  // Directories first: an atomic write replaces the file by renaming, which
+  // requires the directory to exist.
   Process {
     id: dirs
     command: ["mkdir", "-p", root.configDir, root.stateDir]
@@ -59,8 +59,8 @@ Item {
     }
   }
 
-  // Quickshell ne surveille pas un fichier qui n'existe pas encore : tant
-  // qu'un fichier manque, on le relit de temps en temps.
+  // Quickshell does not watch a file that does not exist yet: while a file is
+  // missing, it is re-read every few seconds.
   property bool configMissing: false
   property bool weatherMissing: false
 
@@ -82,8 +82,8 @@ Item {
     printErrors: false
     onFileChanged: reload()
     onLoaded: {
-      // Un fichier en cours d'édition peut être du JSON invalide : on garde
-      // alors les derniers réglages valides.
+      // A file being edited may be invalid JSON: the last valid settings are
+      // kept in that case.
       var parsed = Model.parseConfig(text())
       if (parsed) root.config = parsed
       root.configMissing = false
@@ -92,16 +92,16 @@ Item {
     onLoadFailed: function(error) {
       root.configLoaded = true
       if (error !== FileViewError.FileNotFound) {
-        console.warn("salat: lecture impossible de " + path + " : " + error)
+        console.warn("salat: cannot read " + path + ": " + error)
         return
       }
-      // Premier lancement : on crée le fichier avec les valeurs par défaut,
-      // pour que l'utilisateur ait quelque chose à modifier.
+      // First run: the file is created with the default values, so that the
+      // user has something to edit.
       root.config = Model.defaults()
       root.configMissing = true
       if (root.dirsReady) configFile.setText(Model.serializeConfig(root.config))
     }
-    onSaveFailed: function(error) { console.warn("salat: écriture impossible de " + path + " : " + error) }
+    onSaveFailed: function(error) { console.warn("salat: cannot write " + path + ": " + error) }
   }
 
   FileView {
@@ -130,17 +130,17 @@ Item {
       root.firedLoaded = true
     }
     onLoadFailed: function(error) {
-      // Absent au premier lancement, ce qui revient à une liste vide.
-      if (error !== FileViewError.FileNotFound) console.warn("salat: lecture impossible de " + path + " : " + error)
+      // Missing on first run, which amounts to an empty list.
+      if (error !== FileViewError.FileNotFound) console.warn("salat: cannot read " + path + ": " + error)
       root.firedLoaded = true
     }
-    onSaveFailed: function(error) { console.warn("salat: écriture impossible de " + path + " : " + error) }
+    onSaveFailed: function(error) { console.warn("salat: cannot write " + path + ": " + error) }
   }
 
   // ---------------------------------------------------------------- notifications
 
-  // Passe par l'outil d'Omarchy, qui respecte le mode Ne pas déranger : une
-  // notification retenue reste consultable dans l'historique.
+  // Goes through Omarchy's tool, which respects Do Not Disturb: a held-back
+  // notification stays available in the history.
   function send(alert) {
     var t = Model.notificationText(alert)
     Util.execArgv(["omarchy-notification-send",
@@ -179,10 +179,10 @@ Item {
 
   // ---------------------------------------------------------------- IPC
   //
-  //   omarchy-shell salat next     prochaine prière
-  //   omarchy-shell salat today    horaires du jour
-  //   omarchy-shell salat test     envoie une notification d'essai
-  //   omarchy-shell salat reload   relit les réglages
+  //   omarchy-shell salat next     next prayer
+  //   omarchy-shell salat today    today's times
+  //   omarchy-shell salat test     sends a test notification
+  //   omarchy-shell salat reload   re-reads the settings
   ShellIpc {
     target: Model.IPC_TARGET
 

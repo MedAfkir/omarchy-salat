@@ -1,0 +1,219 @@
+# Salat : les horaires de prière dans la barre d'Omarchy
+
+[![Tests](https://github.com/MedAfkir/omarchy-salat/actions/workflows/test.yml/badge.svg)](https://github.com/MedAfkir/omarchy-salat/actions/workflows/test.yml)
+
+[English version](README.md)
+
+Un plugin pour [Omarchy 4](https://omarchy.org) qui affiche la prochaine
+prière dans la barre, la journée complète au clic, et vous prévient à l'heure
+de chaque prière. Les horaires sont calculés sur votre ordinateur, sans
+connexion. L'interface est en français pour l'instant.
+
+```
+ Asr 15:42 · 1h12
+```
+
+## Ce que fait le plugin
+
+- **Dans la barre** : la prochaine prière, son heure et le temps restant
+  (`Asr 15:42 · 1h12`). Pendant les dix premières minutes d'une prière, la
+  barre affiche `Asr · maintenant`. Le texte prend la couleur d'alerte du thème
+  pendant ces dix minutes et pendant les cinq minutes qui précèdent une prière.
+- **Au clic** : un panneau avec les six horaires du jour (Fajr, Chourouq,
+  Dhohr, Asr, Maghrib, Icha), la prochaine prière en évidence, la date, le lieu
+  et la méthode de calcul.
+- **Notifications** : une notification à l'heure de chaque prière, et, si vous
+  l'activez, un rappel quelques minutes avant. Le mode Ne pas déranger est
+  respecté : une notification retenue reste dans l'historique.
+- **Hors ligne et discret** : aucun appel réseau. La position vient de vos
+  réglages ou de la position météo d'Omarchy, jamais d'une géolocalisation par
+  adresse IP.
+- **Méthodes de calcul** : Musulmans de France à 12° (par défaut), Ligue
+  islamique mondiale, ISNA, Égypte, Karachi, Umm al-Qura, Koweït, Qatar, Dubaï,
+  Diyanet, ou des angles personnalisés. Asr chaféite ou hanafite. Un décalage en
+  minutes par prière permet de s'aligner sur le calendrier de votre mosquée.
+- **Plusieurs écrans, mise en veille** : une seule notification même avec
+  plusieurs écrans, et pas de rafale de notifications au réveil.
+
+## Prérequis
+
+Omarchy 4 (le shell « Quattro »). Le plugin n'a aucune dépendance à installer.
+
+## Installation
+
+### Depuis GitHub
+
+```bash
+omarchy plugin add https://github.com/MedAfkir/omarchy-salat.git --enable
+```
+
+### À la main (pour tester une copie locale)
+
+Le dossier d'installation doit porter l'identifiant du plugin
+(`io.github.medafkir.salat`). Depuis le dossier du projet, copiez seulement les
+fichiers du plugin (`node_modules/` et `test/` ne servent qu'aux tests) :
+
+```bash
+dest=~/.config/omarchy/plugins/io.github.medafkir.salat
+mkdir -p "$dest"
+cp -r manifest.json Service.qml BarWidget.qml Panel.qml lib LICENSE README.md README.fr.md config.example.json "$dest/"
+omarchy plugin validate "$dest"
+omarchy-shell shell rescanPlugins
+omarchy plugin enable io.github.medafkir.salat
+```
+
+Le widget se place à droite de l'horloge. Pour le déplacer :
+`omarchy bar move io.github.medafkir.salat --section right`.
+
+### Mettre à jour depuis la v0.1
+
+La version 0.1 utilisait l'identifiant provisoire `salat.horaires`.
+Supprimez-la, puis ajoutez la version actuelle :
+
+```bash
+omarchy plugin remove salat.horaires
+omarchy plugin add https://github.com/MedAfkir/omarchy-salat.git --enable
+```
+
+Si `omarchy plugin remove` ne la trouve pas, supprimez
+`~/.config/omarchy/plugins/salat.horaires` et lancez
+`omarchy-shell shell rescanPlugins`.
+
+Vos réglages (`~/.config/salat/config.json`) et la liste des notifications déjà
+envoyées sont conservés : ils ne dépendent pas de l'identifiant du plugin. Si
+un raccourci clavier lance `omarchy-shell salat.horaires toggle`, remplacez-le
+par `omarchy-shell io.github.medafkir.salat toggle`.
+
+## Régler la position
+
+Deux possibilités, au choix :
+
+1. **La position météo d'Omarchy**, partagée avec le widget météo :
+
+   ```bash
+   omarchy-weather-location --set "Paris" 48.8566,2.3522
+   ```
+
+2. **Les réglages du plugin**, prioritaires sur la météo : renseignez
+   `location` dans `~/.config/salat/config.json` (voir plus bas).
+
+Sans position, la barre affiche `Salat` et le panneau explique quoi faire.
+
+## Réglages
+
+Le fichier `~/.config/salat/config.json` est créé au premier lancement. Les
+modifications s'appliquent immédiatement, sans redémarrage. Un exemple complet
+est dans [`config.example.json`](config.example.json). Une valeur absente ou
+invalide reprend sa valeur par défaut.
+
+| Clé | Valeurs | Par défaut | Rôle |
+|---|---|---|---|
+| `location` | `{ "name", "latitude", "longitude" }` | vide | Votre position ; vide = position météo d'Omarchy |
+| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `kuwait`, `qatar`, `dubai`, `turkey`, `custom` | `france12` | Méthode de calcul |
+| `custom` | `{ "fajrAngle", "ishaAngle", "ishaInterval" }` | 12°, 12°, 0 | Angles utilisés quand `method` vaut `custom` ; `ishaInterval` (minutes après le Maghrib) remplace l'angle de l'Icha s'il est supérieur à 0 |
+| `asr` | `shafi`, `hanafi` | `shafi` | Calcul de l'Asr |
+| `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Borne de sécurité quand l'aube ne « commence » jamais (été, hautes latitudes) |
+| `offsets` | minutes par prière, de -60 à 60 | 0 | Décalage manuel, par exemple `"isha": 5` |
+| `display` | `both`, `time`, `countdown` | `both` | `Asr 15:42 · 1h12`, `Asr 15:42` ou `Asr dans 1h12` |
+| `includeSunrise` | `true`, `false` | `true` | Afficher le Chourouq (fin du temps du Fajr) comme prochaine échéance |
+| `nowMinutes` | 0 à 60 | 10 | Durée de l'affichage `Asr · maintenant` |
+| `notifications.enabled` | `true`, `false` | `true` | Activer les notifications |
+| `notifications.reminderMinutes` | 0 à 120 | 0 | Rappel avant chaque prière (0 = pas de rappel) |
+| `notifications.prayers` | `true`/`false` par prière | tout sauf `sunrise` | Prières notifiées |
+
+### Quelle méthode choisir ?
+
+Prenez celle de votre mosquée. En France, beaucoup de mosquées utilisent
+**Musulmans de France (12°)**, d'autres la **Ligue islamique mondiale
+(18° / 17°)** ou des réglages propres. Si vos horaires diffèrent de quelques
+minutes de ceux de votre mosquée, corrigez-les avec `offsets`.
+
+## Commandes
+
+```bash
+omarchy-shell salat next                        # prochaine prière
+omarchy-shell salat today                       # horaires du jour
+omarchy-shell salat test                        # notification d'essai
+omarchy-shell salat reload                      # relire les réglages
+omarchy-shell io.github.medafkir.salat toggle   # ouvrir ou fermer le panneau
+```
+
+La dernière commande peut être associée à un raccourci clavier.
+
+Avec la souris : un clic gauche ouvre le panneau, un clic du milieu relit les
+réglages.
+
+## Tester sur une machine Omarchy
+
+1. Valider le manifeste :
+   `omarchy plugin validate ~/.config/omarchy/plugins/io.github.medafkir.salat`
+2. Vérifier le QML :
+
+   ```bash
+   cd ~/.config/omarchy/plugins/io.github.medafkir.salat
+   qmllint -I "$OMARCHY_PATH/shell" BarWidget.qml Panel.qml Service.qml
+   ```
+
+3. Lire les journaux du shell :
+   `qs log -p "$OMARCHY_PATH/shell" --tail 100 | grep -i salat`
+4. Comparer `omarchy-shell salat today` avec le calendrier de votre mosquée.
+5. Envoyer une notification d'essai : `omarchy-shell salat test`.
+6. Cliquer sur le widget : le panneau s'ouvre ; Échap le ferme.
+
+## Développement
+
+Le moteur (`lib/PrayerTimes.js`) et le modèle (`lib/Model.js`) sont du
+JavaScript pur, testé sous node 18 ou plus récent :
+
+```bash
+npm install   # installe adhan-js, la référence des tests
+npm test
+```
+
+Les tests tournent à chaque push et à chaque pull request (GitHub Actions). Ils
+passent par Model, la seule interface qu'utilise le shell. Pour chaque méthode,
+la journée de prières que renvoie Model est comparée à
+[adhan-js](https://github.com/batoulapps/adhan-js) pour 12 villes, une date sur
+trois de 2026 : au plus une minute d'écart, et plus de 96 % de résultats
+identiques à la minute près. Seule exception : les nuits d'été où le soleil
+descend à peine sous l'angle de l'Icha (par exemple Lille à 17°). L'horaire y
+devient très sensible et les bibliothèques divergent ; ces cas sont mesurés et
+bornés dans le test.
+
+```
+manifest.json        déclaration du plugin (service + widget de barre)
+Service.qml          notifications, une seule instance par session
+BarWidget.qml        texte de la barre, un exemplaire par écran
+Panel.qml            panneau de la journée
+lib/Model.js         réglages, journée, textes, décision des notifications
+lib/PrayerTimes.js   calcul astronomique, interne à Model
+test/                tests node
+```
+
+## Limites connues
+
+- Pas d'adhan audio pour l'instant.
+- Pas d'import des horaires d'une mosquée : Mawaqit n'a pas d'API publique.
+  Les décalages par prière permettent de s'en approcher.
+- Si le soleil ne se lève ou ne se couche pas (régions polaires), aucun
+  horaire n'est affiché.
+- La Grande Mosquée de Paris ne publie pas ses angles de calcul : partez d'une
+  méthode proche et ajustez avec `offsets`.
+
+## Licence et crédits
+
+Licence MIT. Position du soleil d'après les coordonnées solaires approchées de
+l'U.S. Naval Observatory. Les règles de calcul (méthodes, Asr, hautes
+latitudes, arrondi) suivent [adhan-js](https://github.com/batoulapps/adhan-js)
+(MIT), qui ne sert qu'aux tests et n'est pas embarqué dans le plugin.
+
+L'architecture s'inspire de
+[omarchy-salah-reminder](https://github.com/sifenfisaha/omarchy-salah-reminder)
+(MIT) : un service unique pour les notifications, un widget qui relit lui-même
+les réglages, une fenêtre de grâce après la mise en veille. L'intégration à la
+barre (panneau, IPC, resynchronisation) suit le code de l'horloge intégrée
+d'Omarchy.
+
+D'autres plugins d'horaires de prière existent pour Omarchy, notamment
+[omaprayers](https://github.com/salemsayed/omaprayers). Salat se distingue par
+l'absence de tout accès réseau et de toute dépendance.
