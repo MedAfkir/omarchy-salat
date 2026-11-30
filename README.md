@@ -6,8 +6,9 @@
 
 A plugin for [Omarchy 4](https://omarchy.org) that shows the next prayer in
 the bar, the whole day on click, and notifies you when each prayer begins.
-Times are computed on your computer, offline. The interface is in French for
-now.
+Times are computed on your computer, offline. The interface speaks the
+language chosen in Omarchy: English, French or Arabic (right-to-left), and
+English for the other languages until someone translates it.
 
 ```
  Asr 15:42 · 1h12
@@ -17,7 +18,7 @@ now.
 
 - **In the bar**: the next prayer, its time and the time remaining
   (`Asr 15:42 · 1h12`). During the first ten minutes of a prayer, the bar
-  shows `Asr · maintenant` ("now"). The text takes the theme's alert color
+  shows `Asr · now`. The text takes the theme's alert color
   during those ten minutes and during the five minutes before a prayer.
 - **On click**: a panel with the day's six times (Fajr, Sunrise, Dhuhr, Asr,
   Maghrib, Isha), the next prayer highlighted, the date, the location and the
@@ -33,6 +34,10 @@ now.
   minutes lets you match your mosque's timetable.
 - **Several monitors, suspend**: a single notification even with several
   monitors, and no burst of notifications on wake-up.
+- **Your language**: the bar, the panel, the notifications and the command
+  line follow Omarchy's language and switch with it, without a restart. In
+  Arabic, the panel reads right-to-left. Numbers are written the way Omarchy's
+  clock writes them.
 
 ## Requirements
 
@@ -55,7 +60,7 @@ From the project folder, copy only the plugin files (`node_modules/` and
 ```bash
 dest=~/.config/omarchy/plugins/io.github.medafkir.salat
 mkdir -p "$dest"
-cp -r manifest.json Service.qml BarWidget.qml Panel.qml lib LICENSE README.md README.fr.md config.example.json "$dest/"
+cp -r manifest.json Service.qml BarWidget.qml Panel.qml Language.qml lib i18n LICENSE README.md README.fr.md config.example.json "$dest/"
 omarchy plugin validate "$dest"
 omarchy-shell shell rescanPlugins
 omarchy plugin enable io.github.medafkir.salat
@@ -113,9 +118,9 @@ back to its default.
 | `asr` | `shafi`, `hanafi` | `shafi` | Asr calculation |
 | `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Safety bound when dawn never "begins" (summer, high latitudes) |
 | `offsets` | minutes per prayer, from -60 to 60 | 0 | Manual offset, for example `"isha": 5` |
-| `display` | `both`, `time`, `countdown` | `both` | `Asr 15:42 · 1h12`, `Asr 15:42` or `Asr dans 1h12` |
+| `display` | `both`, `time`, `countdown` | `both` | `Asr 15:42 · 1h12`, `Asr 15:42` or `Asr in 1h12` |
 | `includeSunrise` | `true`, `false` | `true` | Show sunrise (the end of Fajr time) as the next event |
-| `nowMinutes` | 0 to 60 | 10 | How long `Asr · maintenant` is shown |
+| `nowMinutes` | 0 to 60 | 10 | How long `Asr · now` is shown |
 | `notifications.enabled` | `true`, `false` | `true` | Turn notifications on |
 | `notifications.reminderMinutes` | 0 to 120 | 0 | Reminder before each prayer (0 = no reminder) |
 | `notifications.prayers` | `true`/`false` per prayer | all but `sunrise` | Prayers that notify |
@@ -150,7 +155,7 @@ settings.
 
    ```bash
    cd ~/.config/omarchy/plugins/io.github.medafkir.salat
-   qmllint -I "$OMARCHY_PATH/shell" BarWidget.qml Panel.qml Service.qml
+   qmllint -I "$OMARCHY_PATH/shell" BarWidget.qml Panel.qml Service.qml Language.qml
    ```
 
 3. Read the shell log:
@@ -158,6 +163,23 @@ settings.
 4. Compare `omarchy-shell salat today` with your mosque's timetable.
 5. Send a test notification: `omarchy-shell salat test`.
 6. Click the widget: the panel opens; Escape closes it.
+7. Change Omarchy's language (Setup > Region > Language) to French, then
+   Arabic: within seconds the bar, the tooltip and the panel follow, without
+   restarting the shell, and in Arabic the panel reads right-to-left.
+
+## Translations
+
+Every text comes from a catalog in `i18n/`, one flat JSON file per Omarchy
+language code (`en.json`, `fr.json`, `ar.json`; the codes are those of
+`$OMARCHY_PATH/default/i18n/locales.json`). English is the source and the
+fallback: a key missing from a catalog reads in English.
+
+To add a language, copy `i18n/en.json` to `i18n/<code>.json` and translate the
+values. Keep the placeholders (`%1`, `%2` …) and move them where your
+language needs them. An entry that counts something holds one form per CLDR
+plural category of your language (`one`, `few`, `many`, `other` …). You may
+leave keys out; `npm test` tells you about any key English lacks or any
+placeholder that differs.
 
 ## Development
 
@@ -184,6 +206,8 @@ manifest.json        plugin declaration (service + bar widget)
 Service.qml          notifications, a single instance per session
 BarWidget.qml        bar text, one copy per monitor
 Panel.qml            day panel
+Language.qml         Omarchy's language, as Model's texts take it
+i18n/                translation catalogs, one per language
 lib/Model.js         settings, day of prayers, texts, notification decisions
 lib/PrayerTimes.js   astronomical engine, internal to Model
 test/                node tests

@@ -7,7 +7,9 @@
 Un plugin pour [Omarchy 4](https://omarchy.org) qui affiche la prochaine
 prière dans la barre, la journée complète au clic, et vous prévient à l'heure
 de chaque prière. Les horaires sont calculés sur votre ordinateur, sans
-connexion. L'interface est en français pour l'instant.
+connexion. L'interface parle la langue choisie dans Omarchy : anglais, français
+ou arabe (de droite à gauche), et anglais pour les autres langues en attendant
+une traduction.
 
 ```
  Asr 15:42 · 1h12
@@ -17,7 +19,7 @@ connexion. L'interface est en français pour l'instant.
 
 - **Dans la barre** : la prochaine prière, son heure et le temps restant
   (`Asr 15:42 · 1h12`). Pendant les dix premières minutes d'une prière, la
-  barre affiche `Asr · maintenant`. Le texte prend la couleur d'alerte du thème
+  barre affiche `Asr · maintenant` (en français). Le texte prend la couleur d'alerte du thème
   pendant ces dix minutes et pendant les cinq minutes qui précèdent une prière.
 - **Au clic** : un panneau avec les six horaires du jour (Fajr, Chourouq,
   Dhohr, Asr, Maghrib, Icha), la prochaine prière en évidence, la date, le lieu
@@ -34,6 +36,10 @@ connexion. L'interface est en français pour l'instant.
   minutes par prière permet de s'aligner sur le calendrier de votre mosquée.
 - **Plusieurs écrans, mise en veille** : une seule notification même avec
   plusieurs écrans, et pas de rafale de notifications au réveil.
+- **Votre langue** : la barre, le panneau, les notifications et la ligne de
+  commande suivent la langue d'Omarchy et en changent avec elle, sans
+  redémarrage. En arabe, le panneau se lit de droite à gauche. Les nombres
+  s'écrivent comme ceux de l'horloge d'Omarchy.
 
 ## Prérequis
 
@@ -56,7 +62,7 @@ fichiers du plugin (`node_modules/` et `test/` ne servent qu'aux tests) :
 ```bash
 dest=~/.config/omarchy/plugins/io.github.medafkir.salat
 mkdir -p "$dest"
-cp -r manifest.json Service.qml BarWidget.qml Panel.qml lib LICENSE README.md README.fr.md config.example.json "$dest/"
+cp -r manifest.json Service.qml BarWidget.qml Panel.qml Language.qml lib i18n LICENSE README.md README.fr.md config.example.json "$dest/"
 omarchy plugin validate "$dest"
 omarchy-shell shell rescanPlugins
 omarchy plugin enable io.github.medafkir.salat
@@ -151,7 +157,7 @@ réglages.
 
    ```bash
    cd ~/.config/omarchy/plugins/io.github.medafkir.salat
-   qmllint -I "$OMARCHY_PATH/shell" BarWidget.qml Panel.qml Service.qml
+   qmllint -I "$OMARCHY_PATH/shell" BarWidget.qml Panel.qml Service.qml Language.qml
    ```
 
 3. Lire les journaux du shell :
@@ -159,6 +165,23 @@ réglages.
 4. Comparer `omarchy-shell salat today` avec le calendrier de votre mosquée.
 5. Envoyer une notification d'essai : `omarchy-shell salat test`.
 6. Cliquer sur le widget : le panneau s'ouvre ; Échap le ferme.
+7. Changer la langue d'Omarchy (Setup > Region > Language) pour l'anglais, puis
+   l'arabe : en quelques secondes la barre, l'infobulle et le panneau suivent,
+   sans redémarrer le shell, et en arabe le panneau se lit de droite à gauche.
+
+## Traductions
+
+Chaque texte vient d'un catalogue dans `i18n/`, un fichier JSON plat par code
+de langue d'Omarchy (`en.json`, `fr.json`, `ar.json` ; les codes sont ceux de
+`$OMARCHY_PATH/default/i18n/locales.json`). L'anglais est la source et le
+repli : une clé absente d'un catalogue s'affiche en anglais.
+
+Pour ajouter une langue, copiez `i18n/en.json` en `i18n/<code>.json` et
+traduisez les valeurs. Gardez les emplacements (`%1`, `%2` …) et placez-les là
+où votre langue en a besoin. Une entrée qui compte quelque chose a une forme
+par catégorie de pluriel CLDR de votre langue (`one`, `few`, `many`, `other`
+…). Vous pouvez omettre des clés ; `npm test` signale toute clé que l'anglais
+n'a pas et tout emplacement différent.
 
 ## Développement
 
@@ -185,6 +208,8 @@ manifest.json        déclaration du plugin (service + widget de barre)
 Service.qml          notifications, une seule instance par session
 BarWidget.qml        texte de la barre, un exemplaire par écran
 Panel.qml            panneau de la journée
+Language.qml         la langue d'Omarchy, sous la forme qu'attendent les textes de Model
+i18n/                catalogues de traduction, un par langue
 lib/Model.js         réglages, journée, textes, décision des notifications
 lib/PrayerTimes.js   calcul astronomique, interne à Model
 test/                tests node
