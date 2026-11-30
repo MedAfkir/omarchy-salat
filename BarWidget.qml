@@ -5,12 +5,12 @@ import qs.Commons
 import qs.Ui
 import "lib/Model.js" as Model
 
-// L'élément de la barre : la prochaine prière et le temps restant, par
-// exemple « Asr 15:42 · 1h12 ». Un clic ouvre le panneau de la journée.
+// The bar item: the next prayer and the time remaining, for example
+// "Asr 15:42 · 1h12". A click opens the day panel.
 //
-// Il relit lui-même le fichier de réglages et recalcule les horaires au lieu
-// de les demander au service : le calcul ne coûte que quelques opérations, et
-// la barre reste juste même si le service n'est pas encore chargé.
+// It re-reads the settings file itself and recomputes the times instead of
+// asking the service: the computation costs only a few operations, and the bar
+// stays correct even if the service is not loaded yet.
 BarWidget {
   id: root
   moduleName: Model.PLUGIN_ID
@@ -25,12 +25,12 @@ BarWidget {
 
   readonly property string displayText: Model.barText(day, config)
 
-  // Couleur d'alerte pendant les premières minutes d'une prière et les cinq
-  // dernières minutes avant elle.
+  // Alert color during the first minutes of a prayer and the last five
+  // minutes before it.
   readonly property bool highlighted: day !== null
     && (day.nowActive || (day.next !== null && day.next.isPrayer && day.remainingMs <= 5 * 60000))
 
-  // Barre verticale : une colonne étroite, donc le nom puis le temps restant.
+  // Vertical bar: a narrow column, so the name and then the time remaining.
   readonly property var verticalLines: day === null || day.next === null
     ? [""]
     : [Model.label(day.next.key).slice(0, 3), Model.formatCountdown(day.remainingMs).replace(/\s+/g, "")]
@@ -48,7 +48,7 @@ BarWidget {
   onConfigChanged: recompute()
   onLocationChanged: recompute()
 
-  // ---------------------------------------------------------------- fichiers
+  // ---------------------------------------------------------------- files
 
   FileView {
     id: configFile
@@ -84,9 +84,9 @@ BarWidget {
     }
   }
 
-  // Le fichier de réglages est créé par le service au premier lancement, et la
-  // position météo d'Omarchy peut apparaître à tout moment : tant que l'un
-  // manque, on le relit de temps en temps.
+  // The settings file is created by the service on first run, and Omarchy's
+  // weather location can appear at any time: while either is missing, it is
+  // re-read every few seconds.
   property bool configMissing: false
   property bool weatherMissing: false
 
@@ -100,8 +100,8 @@ BarWidget {
     }
   }
 
-  // Le compte à rebours est à la minute : un recalcul toutes les cinq
-  // secondes suffit, et il rattrape tout seul la sortie de veille.
+  // The countdown is to the minute: recomputing every five seconds is enough,
+  // and it catches up by itself after suspend.
   Timer {
     interval: 5000
     running: true
@@ -110,10 +110,10 @@ BarWidget {
     onTriggered: root.recompute()
   }
 
-  // ---------------------------------------------------------------- panneau
+  // ---------------------------------------------------------------- panel
   //
-  // La barre suit le widget posé dans son emplacement, pas le panneau qu'il
-  // contient : open, close et opened vivent donc ici et sont relayés.
+  // The bar tracks the widget placed in its slot, not the panel it contains:
+  // open, close and opened therefore live here and are relayed.
   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
   readonly property bool popoutSwitchClosing: panelLoader.item ? panelLoader.item.popoutSwitchClosing === true : false
 
@@ -142,8 +142,8 @@ BarWidget {
     if ("hostWidget" in target) target.hostWidget = root
   }
 
-  // Le repère « panneau ouvert » de la barre s'étend sur la largeur du texte,
-  // comme pour l'horloge.
+  // The bar's "panel open" marker spans the width of the text, as for the
+  // clock.
   readonly property real openPanelIndicatorWidth: button.labelWidth
   readonly property real openPanelIndicatorHeight: Math.max(Style.space(10), Math.round(Style.bar.iconSlot * 0.55))
 
@@ -164,7 +164,7 @@ BarWidget {
     }
   }
 
-  // omarchy-shell salat.horaires toggle   (pour un raccourci clavier)
+  // omarchy-shell io.github.medafkir.salat toggle   (for a keyboard shortcut)
   ShellIpc {
     target: Model.PLUGIN_ID
 
@@ -188,7 +188,7 @@ BarWidget {
     verticalPadding: 8.75
     active: root.highlighted
     tooltipText: Model.tooltipText(root.day)
-    // Un texte à lire, pas une icône à presser : pas d'effet d'enfoncement.
+    // A text to read, not an icon to press: no press effect.
     pressFeedbackButtons: Qt.NoButton
 
     onPressed: function(b) {

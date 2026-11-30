@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Lance tous les fichiers test/*.test.js.
+// Runs every test/*.test.js file.
 //
-//   npm install   (une fois, pour adhan-js, la référence des tests)
+//   npm install   (once, for adhan-js, the tests' reference)
 //   npm test
 //
-// Les horaires attendus dépendent du fuseau horaire pour les tests du modèle :
-// on fixe Europe/Paris avant de créer la moindre Date, quitte à relancer node.
+// Expected times depend on the time zone: Europe/Paris is pinned before any
+// Date is created, restarting node if needed.
 
 const TZ = "Europe/Paris"
 if (process.env.TZ !== TZ) {
@@ -31,5 +31,5 @@ for (const file of fs.readdirSync(__dirname).filter((f) => f.endsWith(".test.js"
   }
 }
 
-console.log(failures === 0 ? "\nTous les tests passent." : `\n${failures} fichier(s) en échec.`)
+console.log(failures === 0 ? "\nAll tests pass." : `\n${failures} file(s) failing.`)
 process.exit(failures === 0 ? 0 : 1)

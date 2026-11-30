@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "salat.horaires",
+  "id": "io.github.medafkir.salat",
   "name": "Salat",
   "version": "0.1.0",
-  "author": "À renseigner",
-  "description": "Horaires de prière dans la barre, avec notifications. Calcul hors ligne, méthodes françaises, interface en français.",
+  "author": "MedAfkir",
+  "description": "Islamic prayer times in the bar, with notifications. Computed offline, no dependencies.",
   "license": "MIT",
   "kinds": [
     "service",
@@ -16,7 +16,7 @@
   },
   "barWidget": {
     "displayName": "Salat",
-    "description": "Prochaine prière et compte à rebours ; la journée complète au clic",
+    "description": "Next prayer and countdown; the whole day on click",
     "category": "Time",
     "allowMultiple": false,
     "defaultSection": "centerEnd"
