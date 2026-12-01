@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -32,11 +33,16 @@ Panel {
   readonly property var tr: language.lookup
 
   // The Arabic catalog whatever the language: the rows show the Arabic names
-  // beside the interface's.
-  readonly property WatchedFile arabicCatalog: WatchedFile {
-    path: root.language.catalogs.catalogPath("ar")
+  // beside the interface's. Read with Quickshell's FileView rather than
+  // Omarchy's WatchedFile, which older Omarchy 4 releases do not export.
+  readonly property FileView arabicCatalog: FileView {
+    path: Qt.resolvedUrl("i18n/ar.json")
+    blockLoading: true
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
   }
-  readonly property var arabicNames: Model.catalogLookup(arabicCatalog.text)
+  readonly property var arabicNames: Model.catalogLookup(arabicCatalog.text())
 
   readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.rgba(fg.r, fg.g, fg.b, 0.6)
