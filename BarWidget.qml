@@ -30,9 +30,8 @@ BarWidget {
   readonly property string displayText: Model.barText(day, config, tr)
 
   // Alert color during the first minutes of a prayer and the last five
-  // minutes before it.
-  readonly property bool highlighted: day !== null
-    && (day.nowActive || (day.next !== null && day.next.isPrayer && day.remainingMs <= 5 * 60000))
+  // minutes before it, as the panel's countdown.
+  readonly property bool highlighted: Model.isAlert(day)
 
   // Vertical bar: a narrow column, so a short name and then the time
   // remaining.

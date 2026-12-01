@@ -28,9 +28,10 @@
   "tooltip.noLocation": "Salat: no location set. Click to see how to set one.",
 
   "panel.title": "Prayer times",
-  "panel.next": "%1 at %2",
+  "panel.at": "at %1",
+  "panel.tomorrowAt": "tomorrow at %1",
+  "panel.following": "Next: %1 %2",
   "panel.now": "Time for %1",
-  "panel.then": "Next: %1 at %2",
   "panel.dateFormat": "dddd, MMMM d, yyyy",
   "panel.noLocation": "No location set.\n\nSet latitude and longitude in %1, or set Omarchy's weather location:\n%2",
   "location.coordinates": "%1, %2",

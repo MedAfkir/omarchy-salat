@@ -28,9 +28,10 @@
   "tooltip.noLocation": "Salat : aucune position. Cliquez pour voir comment la régler.",
 
   "panel.title": "Horaires de prière",
-  "panel.next": "%1 à %2",
+  "panel.at": "à %1",
+  "panel.tomorrowAt": "demain à %1",
+  "panel.following": "Ensuite : %1 %2",
   "panel.now": "%1 : c'est l'heure",
-  "panel.then": "Ensuite : %1 à %2",
   "panel.dateFormat": "dddd d MMMM yyyy",
   "panel.noLocation": "Aucune position configurée.\n\nRenseignez latitude et longitude dans %1, ou réglez la position météo d'Omarchy :\n%2",
   "location.coordinates": "%1 ; %2",
