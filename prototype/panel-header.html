@@ -198,6 +198,8 @@
   }
   #switcher button { border: 0; background: #ececec; border-radius: 999px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; }
   #switcher .label { min-width: 230px; text-align: center; }
+  body.shot .bar, body.shot #dev, body.shot #switcher { display: none; }
+  #stage.shot { display: flex; gap: 28px; padding: 24px; justify-content: flex-start; align-items: flex-start; }
   @media (max-width: 1100px) {
     #dev { position: static; width: auto; max-width: 560px; margin: 0 auto 110px; }
     #stage { padding-bottom: 24px; }
@@ -551,6 +553,7 @@ function markClass(day, row) {
 function headerF(ctx) {
   const { day, tr } = ctx
   if (!day) return titleOnly(ctx)
+  const u = ++UID
   const s = ctx.sun, W = 296, H = 112, top = 14, bot = H - 2
   const rtl = ctx.lang === "ar"
   const X = (t) => { const x = (t - s.start) / DAY * W; return rtl ? W - x : x }
@@ -585,16 +588,16 @@ function headerF(ctx) {
     <div class="line">${nextLine(ctx)}</div>
     <svg class="g" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
       <defs>
-        <clipPath id="fAbove"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath>
-        <clipPath id="fBox"><rect x="-4" y="0" width="${W + 8}" height="${H}"/></clipPath>
+        <clipPath id="fAbove${u}"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath>
+        <clipPath id="fBox${u}"><rect x="-4" y="0" width="${W + 8}" height="${H}"/></clipPath>
       </defs>
       <rect x="0" y="${top - 14}" width="${W}" height="${y0 - top + 14}" fill="rgba(122,162,247,0.05)"/>
       <rect x="0" y="${y0}" width="${W}" height="${Y(-Math.max(...s.angles)) - y0}" fill="rgba(187,154,247,0.07)"/>
-      <path d="M${X(s.start)},${y0} L${all} L${X(s.start + DAY)},${y0}Z" fill="rgba(224,175,104,0.16)" clip-path="url(#fAbove)"/>
+      <path d="M${X(s.start)},${y0} L${all} L${X(s.start + DAY)},${y0}Z" fill="rgba(224,175,104,0.16)" clip-path="url(#fAbove${u})"/>
       <line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--dim)"/>
       <text class="ax" x="${edge}" y="${y0 - 3}" text-anchor="${anchor}">0°</text>
       ${thresholds}
-      <g clip-path="url(#fBox)">
+      <g clip-path="url(#fBox${u})">
         <polyline points="${past}" fill="none" stroke="var(--dim)" stroke-width="1.5"/>
         <polyline points="${future}" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
       </g>
@@ -680,6 +683,7 @@ function headerG(ctx) {
 function headerH(ctx) {
   const { day, lang } = ctx
   if (!day) return titleOnly(ctx)
+  const u = ++UID
   const s = ctx.sun, W = 296, H = 118, HZ = 82
   const rtl = lang === "ar"
   const nowT = day.now.getTime()
@@ -694,7 +698,7 @@ function headerH(ctx) {
     const a = rise.date.getTime() - 40 * 60000, b = set.date.getTime() + 40 * 60000
     const x = mirror(14 + clamp((nowT - a) / (b - a), 0, 1) * (W - 28))
     const y = HZ - (alt / s.maxAlt) * (HZ - 24)
-    body = `<circle cx="${x}" cy="${y}" r="26" fill="url(#hGlow)"/><circle cx="${x}" cy="${y}" r="7" fill="#f6d59a"/>`
+    body = `<circle cx="${x}" cy="${y}" r="26" fill="url(#hGlow${u})"/><circle cx="${x}" cy="${y}" r="7" fill="#f6d59a"/>`
   } else {
     const dusk = byKey("maghrib", (t) => t <= nowT).pop()
     const dawn = byKey("sunrise", (t) => t > nowT)[0]
@@ -712,10 +716,10 @@ function headerH(ctx) {
   return `<div class="hH"><div class="win">
     <svg class="g" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
       <defs>
-        <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.top}"/><stop offset="1" stop-color="${sky.bottom}"/></linearGradient>
-        <radialGradient id="hGlow"><stop offset="0" stop-color="#f6d59a" stop-opacity="0.55"/><stop offset="1" stop-color="#f6d59a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="hSky${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.top}"/><stop offset="1" stop-color="${sky.bottom}"/></linearGradient>
+        <radialGradient id="hGlow${u}"><stop offset="0" stop-color="#f6d59a" stop-opacity="0.55"/><stop offset="1" stop-color="#f6d59a" stop-opacity="0"/></radialGradient>
       </defs>
-      <rect width="${W}" height="${HZ + 4}" fill="url(#hSky)"/>
+      <rect width="${W}" height="${HZ + 4}" fill="url(#hSky${u})"/>
       ${stars}
       ${body}
       <path d="M0,${HZ} C50,${HZ - 5} 95,${HZ + 1} 150,${HZ - 3} S240,${HZ - 6} ${W},${HZ - 1} L${W},${H} L0,${H}Z" fill="#14151e"/>
@@ -730,6 +734,7 @@ function headerH(ctx) {
 function headerI(ctx) {
   const { day, tr } = ctx
   if (!day) return titleOnly(ctx)
+  const u = ++UID
   const s = ctx.sun, W = 296, BY = 9, BH = 22
   const rtl = ctx.lang === "ar"
   const X = (t) => { const x = (t - s.start) / DAY * W; return rtl ? W - x : x }
@@ -765,11 +770,11 @@ function headerI(ctx) {
     <div class="strip">
       <svg class="g" width="${W}" height="${BY + BH + 4}" viewBox="0 0 ${W} ${BY + BH + 4}">
         <defs>
-          <linearGradient id="iLight" x1="${rtl ? 1 : 0}" x2="${rtl ? 0 : 1}" y1="0" y2="0">${stops.join("")}</linearGradient>
-          <clipPath id="iBand"><rect x="0" y="${BY}" width="${W}" height="${BH}" rx="4"/></clipPath>
+          <linearGradient id="iLight${u}" x1="${rtl ? 1 : 0}" x2="${rtl ? 0 : 1}" y1="0" y2="0">${stops.join("")}</linearGradient>
+          <clipPath id="iBand${u}"><rect x="0" y="${BY}" width="${W}" height="${BH}" rx="4"/></clipPath>
         </defs>
-        <g clip-path="url(#iBand)">
-          <rect x="0" y="${BY}" width="${W}" height="${BH}" fill="url(#iLight)"/>
+        <g clip-path="url(#iBand${u})">
+          <rect x="0" y="${BY}" width="${W}" height="${BH}" fill="url(#iLight${u})"/>
           ${veil}
         </g>
         ${cuts}
@@ -912,12 +917,36 @@ function writeUrl() {
 
 // ------------------------------------------------------------ render
 
+// SVG ids must be unique when several panels share the page.
+let UID = 0
+
+function contextAt(now, withLocation) {
+  const tr = makeTr(S.lang)
+  const day = Model.buildDay(now, config, withLocation ? LOCATION : null)
+  const sun = day ? sunDay(now, LOCATION, config) : null
+  return { day, tr, p: P[S.lang], lang: S.lang, config, now, sun, loc: LOCATION }
+}
+
+// ?shot=H: one variant at dawn, in the afternoon and at night, without the
+// prototype chrome, for screenshots.
+const SHOT = VARIANTS.find((v) => v.key === q.get("shot"))
+const SHOT_MOMENTS = ["fajr", "soon", "night"]
+
+function renderShot() {
+  document.body.classList.add("shot")
+  const stage = $("#stage")
+  stage.className = "shot"
+  stage.innerHTML = SHOT_MOMENTS.map((key) => {
+    const sc = SCENARIOS.find((s) => s.key === key)
+    const ctx = contextAt(todayAt(sc.at()), true)
+    return `<div class="cell"><div class="cap">${Model.clockTime(ctx.now)} <span>· ${esc(sc.label)}</span></div>${panelHtml(SHOT, ctx)}</div>`
+  }).join("")
+}
+
 function render() {
   const now = nowDate()
-  const tr = makeTr(S.lang)
-  const day = Model.buildDay(now, config, S.scenario === "none" ? null : LOCATION)
-  const sun = day ? sunDay(now, LOCATION, config) : null
-  const ctx = { day, tr, p: P[S.lang], lang: S.lang, config, now, sun, loc: LOCATION }
+  const ctx = contextAt(now, S.scenario !== "none")
+  const { tr, day, sun } = ctx
 
   // Bar
   $("#clock").textContent = now.toLocaleDateString(intlLocale(S.lang), { weekday: "long" }) + " " + Model.formatTime(now, tr)
@@ -994,9 +1023,13 @@ $("#slider").oninput = (e) => {
   render()
 }
 
-render()
-// Like the widget: recompute every five seconds (only moves in real time).
-setInterval(() => { if (S.scenario === "live") render() }, 5000)
+if (SHOT) {
+  renderShot()
+} else {
+  render()
+  // Like the widget: recompute every five seconds (only moves in real time).
+  setInterval(() => { if (S.scenario === "live") render() }, 5000)
+}
 </script>
 </body>
 </html>
