@@ -125,29 +125,92 @@ module.exports = function run(report) {
   assert.strictEqual(Model.tooltipText(lastMinute, ar), "العصر الساعة 14:37، بعد أقل من دقيقة")
   // Arabic counts take their own forms: two is a dual, 3 to 10 a plural.
   const before = (minutes) => Model.buildDay(new Date(asr.getTime() - minutes * 60000), cfg, loc)
-  assert.strictEqual(Model.panelSubline(before(2), ar), "بعد دقيقتين")
-  assert.strictEqual(Model.panelSubline(before(3), ar), "بعد 3 دقائق")
-  assert.strictEqual(Model.panelSubline(before(2), fr), "dans 2 minutes")
+  assert.strictEqual(Model.tooltipText(before(2), ar), "العصر الساعة 14:37، بعد دقيقتين")
+  assert.strictEqual(Model.tooltipText(before(3), ar), "العصر الساعة 14:37، بعد 3 دقائق")
+  assert.strictEqual(Model.tooltipText(before(2), fr), "Asr à 14:37, dans 2 minutes")
   assert.strictEqual(Model.tooltipText(null, en), "Salat: no location set. Click to see how to set one.")
   assert.strictEqual(Model.tooltipText(null, fr), "Salat : aucune position. Cliquez pour voir comment la régler.")
   report("tooltip: English, French, Arabic, with plural minutes")
 
-  // ---- panel
-  assert.strictEqual(Model.panelHeadline(afternoon, en), "Asr at 14:37")
-  assert.strictEqual(Model.panelHeadline(afternoon, fr), "Asr à 14:37")
-  assert.strictEqual(Model.panelHeadline(afternoon, ar), "العصر الساعة 14:37")
-  assert.strictEqual(Model.panelHeadline(justAfter, en), "Time for Asr")
-  assert.strictEqual(Model.panelHeadline(justAfter, fr), "Asr : c'est l'heure")
-  assert.strictEqual(Model.panelHeadline(justAfter, ar), "حان وقت العصر")
-  assert.strictEqual(Model.panelHeadline(null, en), "Prayer times")
-  assert.strictEqual(Model.panelHeadline(null, fr), "Horaires de prière")
-  assert.strictEqual(Model.panelHeadline(null, ar), "مواقيت الصلاة")
-  assert.strictEqual(Model.panelSubline(afternoon, en), "in 37 minutes")
-  assert.strictEqual(Model.panelSubline(justAfter, en), "Next: Maghrib at 16:57")
-  assert.strictEqual(Model.panelSubline(justAfter, fr), "Ensuite : Maghrib à 16:57")
-  assert.strictEqual(Model.panelSubline(justAfter, ar), "التالي: المغرب الساعة 16:57")
-  assert.strictEqual(Model.panelSubline(null, en), "")
+  // ---- panel header: the band along the bottom of the sky window
+  const header = (day, tr) => {
+    const h = Model.panelHeader(day, tr)
+    return [h.title, h.when, h.countdown]
+  }
+  assert.deepStrictEqual(header(afternoon, en), ["Asr", "at 14:37", "37 min"])
+  assert.deepStrictEqual(header(afternoon, fr), ["Asr", "à 14:37", "37 min"])
+  assert.deepStrictEqual(header(afternoon, ar), ["العصر", "الساعة 14:37", "37 د"])
+  // After Isha the next prayer is tomorrow's Fajr (07:07 on 1 December), while
+  // the list below keeps today's (07:05): the header says it is tomorrow's.
+  assert.deepStrictEqual(header(night, en), ["Fajr", "tomorrow at 07:07", "7h37"])
+  assert.deepStrictEqual(header(night, fr), ["Fajr", "demain à 07:07", "7h37"])
+  assert.deepStrictEqual(header(night, ar), ["الفجر", "غدًا الساعة 07:07", "7 س 37 د"])
+  // After midnight that Fajr is today's: no "tomorrow".
+  const afterMidnight = Model.buildDay(at(2026, 12, 1, 0, 30), cfg, loc)
+  assert.deepStrictEqual(header(afterMidnight, en), ["Fajr", "at 07:07", "6h37"])
+  assert.deepStrictEqual(header(afterMidnight, fr), ["Fajr", "à 07:07", "6h37"])
+  assert.deepStrictEqual(header(afterMidnight, ar), ["الفجر", "الساعة 07:07", "6 س 37 د"])
+  // Far north in summer, Isha comes after midnight (00:49 in Stockholm on
+  // 20 June): it is still that day's Isha, the one the list shows.
+  const stockholm = config({ location: { name: "Stockholm", latitude: 59.3293, longitude: 18.0686 }, method: "mwl" })
+  const lateIsha = Model.buildDay(at(2026, 6, 20, 23, 30), stockholm, Model.effectiveLocation(stockholm, null))
+  assert.deepStrictEqual(header(lateIsha, en), ["Isha", "at 00:49", "1h19"])
+  assert.strictEqual(Model.formatTime(lateIsha.rows[5].date, en), "00:49")
+  // In the first minutes of a prayer: "Time for Asr", then the following
+  // prayer and its time, tomorrow's once Isha has begun.
+  const band = (day, tr) => {
+    const h = Model.panelHeader(day, tr)
+    return [h.begun, h.title, h.following, h.when, h.countdown]
+  }
+  assert.deepStrictEqual(band(justAfter, en), [true, "Time for Asr", "Next: Maghrib at 16:57", "", ""])
+  assert.deepStrictEqual(band(justAfter, fr), [true, "Asr : c'est l'heure", "Ensuite : Maghrib à 16:57", "", ""])
+  assert.deepStrictEqual(band(justAfter, ar), [true, "حان وقت العصر", "التالي: المغرب الساعة 16:57", "", ""])
+  const ishaBegun = Model.buildDay(at(2026, 11, 30, 18, 18), cfg, loc)
+  assert.deepStrictEqual(band(ishaBegun, en), [true, "Time for Isha", "Next: Fajr tomorrow at 07:07", "", ""])
+  assert.deepStrictEqual(band(ishaBegun, fr), [true, "Icha : c'est l'heure", "Ensuite : Fajr demain à 07:07", "", ""])
+  assert.deepStrictEqual(band(ishaBegun, ar), [true, "حان وقت العشاء", "التالي: الفجر غدًا الساعة 07:07", "", ""])
+  assert.deepStrictEqual(band(afternoon, en), [false, "Asr", "", "at 14:37", "37 min"])
+  // No location, or no time to compute beyond the polar circle: the panel's
+  // title alone.
+  assert.deepStrictEqual(band(null, en), [false, "Prayer times", "", "", ""])
+  assert.deepStrictEqual(band(null, fr), [false, "Horaires de prière", "", "", ""])
+  assert.deepStrictEqual(band(null, ar), [false, "مواقيت الصلاة", "", "", ""])
+  const polar = Model.buildDay(at(2026, 6, 21, 12, 0), cfg, { name: "", latitude: 78.22, longitude: 15.65 })
+  assert.strictEqual(polar.next, null)
+  assert.deepStrictEqual(band(polar, en), [false, "Prayer times", "", "", ""])
+  // The alert color, the bar's and the header's: the last five minutes before
+  // a prayer and the first minutes of one; never for sunrise.
+  const alertAt = (date) => {
+    const day = Model.buildDay(date, cfg, loc)
+    const flag = Model.isAlert(day)
+    assert.strictEqual(Model.panelHeader(day, en).alert, flag, `header and bar agree at ${date}`)
+    return flag
+  }
+  const fromAsr = (minutes) => new Date(asr.getTime() + minutes * 60000)
+  assert.strictEqual(alertAt(fromAsr(-6)), false)
+  assert.strictEqual(alertAt(fromAsr(-5)), true)
+  assert.strictEqual(alertAt(fromAsr(-1)), true)
+  assert.strictEqual(alertAt(fromAsr(5)), true)
+  assert.strictEqual(alertAt(fromAsr(11)), false)
+  const sunriseDate = morning.next.date
+  assert.strictEqual(alertAt(new Date(sunriseDate.getTime() - 3 * 60000)), false)
+  assert.strictEqual(Model.isAlert(null), false)
+  assert.strictEqual(Model.isAlert(polar), false)
+  // All day long, the header's time and countdown are the bar's, and its time
+  // the list's unless it is tomorrow's.
+  for (let t = at(2026, 11, 30, 0, 0).getTime(); t < at(2026, 12, 1, 0, 0).getTime(); t += 7 * 60000) {
+    const day = Model.buildDay(new Date(t), cfg, loc)
+    const h = Model.panelHeader(day, en)
+    if (h.begun) continue
+    const time = h.when.replace(/^(tomorrow )?at /, "")
+    assert.strictEqual(Model.barText(day, cfg, en), `${h.title} ${time} · ${h.countdown}`, `bar at ${day.now}`)
+    if (h.when.startsWith("tomorrow")) assert.strictEqual(day.next.date.getDate(), 1, `tomorrow at ${day.now}`)
+    else assert.strictEqual(Model.formatTime(day.rows.find((r) => r.key === day.next.key).date, en), time, `list at ${day.now}`)
+  }
+  report("panel header: next prayer, \"tomorrow\" after Isha, a prayer begun, no location, "
+    + "alert color, same time and countdown as the bar and the list; English, French, Arabic")
 
+  // ---- panel
   assert.deepStrictEqual(afternoon.rows.map((r) => Model.label(r.key, en)),
     ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"])
   assert.deepStrictEqual(afternoon.rows.map((r) => Model.label(r.key, fr)),
@@ -193,7 +256,7 @@ module.exports = function run(report) {
     + "or set Omarchy's weather location:\nomarchy-weather-location --set Paris 48.8566,2.3522")
   assert.match(Model.noLocationText(fr), /^Aucune position configurée\.\n\n.*~\/\.config\/salat\/config\.json.*\nomarchy-weather-location --set Paris 48\.8566,2\.3522$/s)
   assert.match(Model.noLocationText(ar), /^لم يُحدَّد أي موقع\./)
-  report("panel: headline, next prayer, times, location, method, no location; English, French, Arabic")
+  report("panel: times, location, method, no location; English, French, Arabic")
 
   // ---- vertical bar: a short name over a compact countdown
   assert.deepStrictEqual(Model.barLines(dawn, en), ["Faj", "1h10"])
@@ -282,7 +345,7 @@ module.exports = function run(report) {
   const partial = lookup("tr", { catalogs: { en: readCatalog("en"), tr: { "prayer.asr": "İkindi" } } })
   assert.strictEqual(Model.barText(afternoon, countdownOnly, partial), "İkindi in 37 min")
   assert.strictEqual(Model.tooltipText(afternoon, partial), "İkindi at 14:37, in 37 minutes")
-  assert.strictEqual(Model.panelHeadline(null, partial), "Prayer times")
+  assert.strictEqual(Model.panelHeader(null, partial).title, "Prayer times")
   report("fallback: a key missing from a catalog reads in English")
 
   // ---- numbers are written the language's way, as Omarchy's clock writes them

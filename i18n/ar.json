@@ -28,9 +28,10 @@
   "tooltip.noLocation": "Salat: لم يُحدَّد أي موقع. انقر لمعرفة كيفية تحديده.",
 
   "panel.title": "مواقيت الصلاة",
-  "panel.next": "%1 الساعة %2",
+  "panel.at": "الساعة %1",
+  "panel.tomorrowAt": "غدًا الساعة %1",
+  "panel.following": "التالي: %1 %2",
   "panel.now": "حان وقت %1",
-  "panel.then": "التالي: %1 الساعة %2",
   "panel.dateFormat": "dddd d MMMM yyyy",
   "panel.noLocation": "لم يُحدَّد أي موقع.\n\nأدخل خط العرض وخط الطول في %1، أو اضبط موقع الطقس في Omarchy:\n%2",
   "location.coordinates": "%1، %2",

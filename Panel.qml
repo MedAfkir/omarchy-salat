@@ -50,8 +50,17 @@ Panel {
   readonly property color accent: bar ? bar.urgent : Commons.Color.urgent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
-  readonly property string headline: Model.panelHeadline(day, tr)
-  readonly property string subline: Model.panelSubline(day, tr)
+  // The header's window on the sky. The sky keeps a natural color whatever
+  // the theme, a plain one for now. Its ground is the panel's own surface,
+  // opaque, so the texts on it read in the theme's colors, light or dark.
+  readonly property var header: Model.panelHeader(day, tr)
+  readonly property color sky: "#3f5fa8"
+  readonly property color ground: Qt.rgba(Commons.Color.popups.background.r,
+    Commons.Color.popups.background.g, Commons.Color.popups.background.b, 1)
+
+  // A row of the day's list; the sky window is about three of them high.
+  readonly property real rowHeight: Style.space(28)
+
   readonly property string locationLine: day ? Model.locationText(day.location, tr) : ""
 
   // Today's date in Omarchy's language, written the way Omarchy's clock
@@ -95,32 +104,114 @@ Panel {
         width: parent.width
         spacing: Style.space(10)
 
-        // ---- Header: the next prayer.
-        Column {
+        // ---- Header: a window on the sky, about three rows of the list
+        // high, with the next prayer on the ground band along its bottom.
+        Rectangle {
+          id: skyWindow
           width: parent.width
-          spacing: Style.space(2)
+          height: root.rowHeight * 3 + Style.space(4)
+          visible: root.day !== null
+          radius: Style.cornerRadius
+          color: root.sky
 
-          Text {
-            width: parent.width
-            textFormat: Text.PlainText
-            text: root.headline
-            color: root.day && root.day.nowActive ? root.accent : root.fg
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.heading
-            font.bold: true
-            elide: Text.ElideRight
+          Rectangle {
+            id: ground
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: band.implicitHeight + Style.space(12)
+            radius: skyWindow.radius
+            color: root.ground
+
+            // Square top corners: only the window's corners are rounded.
+            Rectangle {
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.top: parent.top
+              height: parent.radius
+              color: parent.color
+            }
           }
 
-          Text {
-            width: parent.width
-            visible: text !== ""
-            textFormat: Text.PlainText
-            text: root.subline
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            elide: Text.ElideRight
+          Column {
+            id: band
+            anchors.left: ground.left
+            anchors.right: ground.right
+            anchors.leftMargin: Style.space(10)
+            anchors.rightMargin: Style.space(10)
+            anchors.verticalCenter: ground.verticalCenter
+            spacing: Style.space(2)
+
+            // The next prayer and when it comes; the countdown at the end.
+            Item {
+              width: parent.width
+              height: headerTitle.implicitHeight
+
+              Text {
+                id: headerTitle
+                anchors.left: parent.left
+                width: Math.min(implicitWidth, parent.width - headerCountdown.implicitWidth - Style.space(8))
+                textFormat: Text.PlainText
+                text: root.header.title
+                color: root.header.begun ? root.accent : root.fg
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.heading
+                font.bold: true
+                elide: Text.ElideRight
+              }
+
+              Text {
+                anchors.left: headerTitle.right
+                anchors.leftMargin: Style.space(8)
+                anchors.right: headerCountdown.left
+                anchors.rightMargin: Style.space(8)
+                anchors.baseline: headerTitle.baseline
+                textFormat: Text.PlainText
+                text: root.header.when
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                elide: Text.ElideRight
+              }
+
+              Text {
+                id: headerCountdown
+                anchors.right: parent.right
+                anchors.baseline: headerTitle.baseline
+                textFormat: Text.PlainText
+                text: root.header.countdown
+                color: root.header.alert ? root.accent : root.fg
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.heading
+                font.bold: true
+              }
+            }
+
+            // While a prayer has just begun: the one after it.
+            Text {
+              width: parent.width
+              visible: text !== ""
+              textFormat: Text.PlainText
+              text: root.header.following
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+              elide: Text.ElideRight
+            }
           }
+        }
+
+        // ---- No location: the panel's title alone, no window.
+        Text {
+          width: parent.width
+          visible: root.day === null
+          textFormat: Text.PlainText
+          text: root.header.title
+          color: root.fg
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.heading
+          font.bold: true
+          elide: Text.ElideRight
         }
 
         Rectangle {
@@ -146,7 +237,7 @@ Panel {
               readonly property color textColor: isNextRow ? root.accent : (isPastRow ? root.dim : root.fg)
 
               width: column.width
-              height: Style.space(28)
+              height: root.rowHeight
 
               Rectangle {
                 anchors.fill: parent
