@@ -1,6 +1,6 @@
-// Model tests (lib/Model.js): settings, the day of prayers, texts and
-// notifications. test/run.js pins the Europe/Paris time zone before loading
-// this file.
+// Model tests (lib/Model.js): settings, the day of prayers, the sky window,
+// texts and notifications. test/run.js pins the Europe/Paris time zone before
+// loading this file.
 
 const assert = require("assert")
 const fs = require("fs")
@@ -209,6 +209,102 @@ module.exports = function run(report) {
   }
   report("panel header: next prayer, \"tomorrow\" after Isha, a prayer begun, no location, "
     + "alert color, same time and countdown as the bar and the list; English, French, Arabic")
+
+  // ---- the sky window: the sun's altitude at the instants of the day
+  // The times are rounded to the minute, so the sun reaches each one's angle
+  // within thirty seconds of it.
+  const MINUTE = 60000
+  // The sky over Paris at an instant, with the given settings.
+  const skyAt = (ms, settings) => Model.sky(Model.buildDay(new Date(ms), settings, loc))
+  const altitudeAt = (ms, settings) => skyAt(ms, settings).altitude
+  const reachesWithinRounding = (date, angle, settings) => {
+    const before = altitudeAt(date.getTime() - MINUTE / 2, settings)
+    const after = altitudeAt(date.getTime() + MINUTE / 2, settings)
+    return Math.min(before, after) <= angle && angle <= Math.max(before, after)
+  }
+  const HORIZON = -50 / 60
+  const timesOf = (settings) =>
+    Object.fromEntries(Model.buildDay(at(2026, 11, 30, 12, 0), settings, loc).rows.map((r) => [r.key, r.date]))
+  const parisTimes = timesOf(cfg)
+  const mwl = config({ location: PARIS, method: "mwl" })
+  const mwlTimes = timesOf(mwl)
+  const angleChecks = [
+    ["Fajr, Muslims of France", parisTimes.fajr, -12, cfg],
+    ["Isha, Muslims of France", parisTimes.isha, -12, cfg],
+    ["sunrise", parisTimes.sunrise, HORIZON, cfg],
+    ["Maghrib", parisTimes.maghrib, HORIZON, cfg],
+    ["Fajr, Muslim World League", mwlTimes.fajr, -18, mwl],
+    ["Isha, Muslim World League", mwlTimes.isha, -17, mwl]
+  ]
+  for (const [what, date, angle, settings] of angleChecks)
+    assert.ok(reachesWithinRounding(date, angle, settings), `${what} (${Model.formatTime(date, en)}): the sun at ${angle}°`)
+  // At Dhuhr, the day's highest: above a minute either side, and above the
+  // whole day sampled every five minutes.
+  const dhuhrMs = parisTimes.dhuhr.getTime()
+  const dhuhrAltitude = altitudeAt(dhuhrMs, cfg)
+  assert.ok(dhuhrAltitude > altitudeAt(dhuhrMs - MINUTE, cfg), "Dhuhr: higher than a minute before")
+  assert.ok(dhuhrAltitude > altitudeAt(dhuhrMs + MINUTE, cfg), "Dhuhr: higher than a minute after")
+  for (let t = at(2026, 11, 30, 0, 0).getTime(); t < at(2026, 12, 1, 0, 0).getTime(); t += 5 * MINUTE)
+    assert.ok(altitudeAt(t, cfg) <= dhuhrAltitude, `Dhuhr higher than at ${new Date(t)}`)
+  // The sky depends on the sun only, not on the method.
+  assert.strictEqual(Model.sky(afternoon).altitude, altitudeAt(afternoon.now.getTime(), mwl))
+  assert.strictEqual(Model.sky(null), null, "no location, no sky")
+  report("sky: the sun at the method's angle at Fajr and Isha, on the horizon at sunrise and Maghrib, "
+    + "at its highest at Dhuhr, within the minute rounding")
+
+  // ---- the sky's colors, zenith and horizon, by the sun's altitude: the
+  // ticket's table, written out again here as the independent reference.
+  const colors = (altitude) => {
+    const c = Model.skyColors(altitude)
+    return [c.zenith, c.horizon]
+  }
+  const TABLE = [
+    [-90, "#0b0c14", "#12131d"], [-18, "#0d0f1c", "#1a1b2e"], [-12, "#121530", "#2a2850"],
+    [-6, "#1c2048", "#53406f"], [-2, "#2a3263", "#a35f7c"], [1, "#34488a", "#d9845f"],
+    [6, "#3f5fa8", "#e0a46c"], [15, "#4870c0", "#a9b9d8"], [90, "#3d6fd6", "#8ab4f0"]
+  ]
+  for (const [altitude, zenith, horizon] of TABLE)
+    assert.deepStrictEqual(colors(altitude), [zenith, horizon], `the table at ${altitude}°`)
+  // Between two rows, each channel blends linearly (worked by hand from the
+  // table, halves rounded up).
+  assert.deepStrictEqual(colors(-54), ["#0c0e18", "#161726"], "halfway between -90° and -18°")
+  assert.deepStrictEqual(colors(-9), ["#171b3c", "#3f3460"], "halfway between -12° and -6°")
+  assert.deepStrictEqual(colors(-10)[0], "#151938", "a third of the way from -12° to -6°")
+  assert.deepStrictEqual(colors(52.5), ["#4370cb", "#9ab7e4"], "halfway between 15° and 90°")
+  // The window's sky at the instants of the day: the table's colors at Fajr
+  // (12° and 18° below the horizon), within a step of a channel since the sun
+  // is there only to the minute.
+  const near = (got, want) => [1, 3, 5].every((i) =>
+    Math.abs(parseInt(got.slice(i, i + 2), 16) - parseInt(want.slice(i, i + 2), 16)) <= 1)
+  for (const [date, settings, zenith, horizon] of [
+    [parisTimes.fajr, cfg, "#121530", "#2a2850"],
+    [mwlTimes.fajr, mwl, "#0d0f1c", "#1a1b2e"]
+  ]) {
+    const fajrSky = skyAt(date.getTime(), settings)
+    assert.ok(near(fajrSky.zenith, zenith) && near(fajrSky.horizon, horizon),
+      `at ${Model.formatTime(date, en)}: ${fajrSky.zenith} ${fajrSky.horizon}, expected about ${zenith} ${horizon}`)
+  }
+  report("sky colors: the table at its altitudes, linear blends between them, at the instants of the day")
+
+  // ---- the altitude label, in the window's top end corner: a sun glyph and
+  // the altitude in whole degrees, in the language's digits. At 14:00 on
+  // 30 November the sun stands 17.2° above Paris (JPL Horizons), and at Fajr
+  // 12° below.
+  const SUN = "\uf185" // Model's sun glyph, from the Nerd Fonts
+  const afternoonSky = Model.sky(afternoon)
+  const fajrSky = skyAt(parisTimes.fajr.getTime(), cfg)
+  assert.strictEqual(Model.altitudeText(afternoonSky, en), `${SUN} 17°`)
+  assert.strictEqual(Model.altitudeText(afternoonSky, fr), `${SUN} 17°`)
+  assert.strictEqual(Model.altitudeText(afternoonSky, ar), `${SUN} 17°`)
+  assert.strictEqual(Model.altitudeText(fajrSky, en), `${SUN} -12°`)
+  assert.strictEqual(Model.altitudeText(fajrSky, ar), `${SUN} -12°`)
+  assert.strictEqual(Model.altitudeText(afternoonSky, lookup("fa")), `${SUN} ۱۷°`)
+  assert.strictEqual(Model.altitudeText(fajrSky, lookup("fa")), `${SUN} -۱۲°`)
+  assert.strictEqual(Model.altitudeText(null, en), "", "no location, no label")
+  // Just below the horizon the sun rounds to 0°, never "-0°".
+  for (let t = at(2026, 11, 30, 0, 0).getTime(); t < at(2026, 12, 1, 0, 0).getTime(); t += MINUTE)
+    assert.doesNotMatch(Model.altitudeText(skyAt(t, cfg), en), /-0°/)
+  report("altitude label: a sun and whole degrees, in the language's digits; English, French, Arabic, Persian")
 
   // ---- panel
   assert.deepStrictEqual(afternoon.rows.map((r) => Model.label(r.key, en)),

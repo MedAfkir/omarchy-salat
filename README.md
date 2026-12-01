@@ -22,7 +22,8 @@ English for the other languages until someone translates it.
   during those ten minutes and during the five minutes before a prayer.
 - **On click**: a panel with the day's six times (Fajr, Sunrise, Dhuhr, Asr,
   Maghrib, Isha), the next prayer highlighted, the date, the location and the
-  calculation method.
+  calculation method. Its header is a window on the sky: night, dawn, day or
+  dusk, from the sun's real altitude, shown in degrees in a corner.
 - **Notifications**: a notification when each prayer begins and, if you turn
   it on, a reminder a few minutes before. Do Not Disturb is respected: a
   held-back notification stays in the history.
@@ -193,7 +194,10 @@ npm test
 ```
 
 The suite runs on every push and pull request (GitHub Actions). The tests go
-through Model, the single interface the shell uses. For every method, the day
+through Model, the single interface the shell uses, except for the sun's
+altitude, which the engine's own test compares with
+[JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) within a tenth of a
+degree. For every method, the day
 of prayers Model returns is compared with
 [adhan-js](https://github.com/batoulapps/adhan-js) for 12 cities, one date in
 three of 2026: at most one minute apart, and more than 96 % of times identical
@@ -209,7 +213,7 @@ BarWidget.qml        bar text, one copy per monitor
 Panel.qml            day panel
 Language.qml         Omarchy's language, as Model's texts take it
 i18n/                translation catalogs, one per language
-lib/Model.js         settings, day of prayers, texts, notification decisions
+lib/Model.js         settings, day of prayers, sky, texts, notification decisions
 lib/PrayerTimes.js   astronomical engine, internal to Model
 test/                node tests
 ```

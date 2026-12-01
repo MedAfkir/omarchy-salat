@@ -32,6 +32,7 @@
   "panel.tomorrowAt": "demain à %1",
   "panel.following": "Ensuite : %1 %2",
   "panel.now": "%1 : c'est l'heure",
+  "panel.altitude": "%1°",
   "panel.dateFormat": "dddd d MMMM yyyy",
   "panel.noLocation": "Aucune position configurée.\n\nRenseignez latitude et longitude dans %1, ou réglez la position météo d'Omarchy :\n%2",
   "location.coordinates": "%1 ; %2",

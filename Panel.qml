@@ -50,13 +50,13 @@ Panel {
   readonly property color accent: bar ? bar.urgent : Commons.Color.urgent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
-  // The header's window on the sky. The sky keeps a natural color whatever
-  // the theme, a plain one for now. Its ground is the panel's own surface,
-  // opaque, so the texts on it read in the theme's colors, light or dark,
-  // and a little darker, so that the window stands out from the panel as one
-  // piece instead of a lone block of sky.
+  // The header's window on the sky. The sky takes the real sky's colors by
+  // the sun's altitude, whatever the theme. Its ground is the panel's own
+  // surface, opaque, so the texts on it read in the theme's colors, light or
+  // dark, and a little darker, so that the window stands out from the panel
+  // as one piece instead of a lone block of sky.
   readonly property var header: Model.panelHeader(day, tr)
-  readonly property color sky: "#3f5fa8"
+  readonly property var sky: Model.sky(day)
   readonly property color ground: Qt.darker(Qt.rgba(Commons.Color.popups.background.r,
     Commons.Color.popups.background.g, Commons.Color.popups.background.b, 1), 1.3)
 
@@ -114,7 +114,38 @@ Panel {
           height: root.rowHeight * 3 + Style.space(4)
           visible: root.day !== null
           radius: Style.cornerRadius
-          color: root.sky
+
+          // From the zenith at the top to the horizon at the ground's edge.
+          gradient: Gradient {
+            GradientStop { position: 0; color: root.sky ? root.sky.zenith : "transparent" }
+            GradientStop {
+              position: skyWindow.height > 0 ? ground.y / skyWindow.height : 1
+              color: root.sky ? root.sky.horizon : "transparent"
+            }
+          }
+
+          // The sun's altitude in the top end corner, on a chip of the
+          // ground's color: the theme's text reads over any sky.
+          Rectangle {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: Style.space(6)
+            anchors.rightMargin: Style.space(6)
+            width: altitudeLabel.implicitWidth + Style.space(10)
+            height: altitudeLabel.implicitHeight + Style.space(2)
+            radius: height / 2
+            color: root.ground
+
+            Text {
+              id: altitudeLabel
+              anchors.centerIn: parent
+              textFormat: Text.PlainText
+              text: Model.altitudeText(root.sky, root.tr)
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
 
           Rectangle {
             id: ground

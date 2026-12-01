@@ -32,6 +32,7 @@
   "panel.tomorrowAt": "غدًا الساعة %1",
   "panel.following": "التالي: %1 %2",
   "panel.now": "حان وقت %1",
+  "panel.altitude": "%1°",
   "panel.dateFormat": "dddd d MMMM yyyy",
   "panel.noLocation": "لم يُحدَّد أي موقع.\n\nأدخل خط العرض وخط الطول في %1، أو اضبط موقع الطقس في Omarchy:\n%2",
   "location.coordinates": "%1، %2",
