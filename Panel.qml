@@ -52,11 +52,13 @@ Panel {
 
   // The header's window on the sky. The sky keeps a natural color whatever
   // the theme, a plain one for now. Its ground is the panel's own surface,
-  // opaque, so the texts on it read in the theme's colors, light or dark.
+  // opaque, so the texts on it read in the theme's colors, light or dark,
+  // and a little darker, so that the window stands out from the panel as one
+  // piece instead of a lone block of sky.
   readonly property var header: Model.panelHeader(day, tr)
   readonly property color sky: "#3f5fa8"
-  readonly property color ground: Qt.rgba(Commons.Color.popups.background.r,
-    Commons.Color.popups.background.g, Commons.Color.popups.background.b, 1)
+  readonly property color ground: Qt.darker(Qt.rgba(Commons.Color.popups.background.r,
+    Commons.Color.popups.background.g, Commons.Color.popups.background.b, 1), 1.3)
 
   // A row of the day's list; the sky window is about three of them high.
   readonly property real rowHeight: Style.space(28)
