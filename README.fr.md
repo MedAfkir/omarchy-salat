@@ -165,7 +165,8 @@ réglages.
 4. Comparer `omarchy-shell salat today` avec le calendrier de votre mosquée.
 5. Envoyer une notification d'essai : `omarchy-shell salat test`.
 6. Cliquer sur le widget : le panneau s'ouvre ; Échap le ferme.
-7. Changer la langue d'Omarchy (Setup > Region > Language) pour l'anglais, puis
+7. Changer la langue d'Omarchy (Setup > Region > Language ; Setup > Language
+   avant les versions d'Omarchy 4 de fin novembre 2026) pour l'anglais, puis
    l'arabe : en quelques secondes la barre, l'infobulle et le panneau suivent,
    sans redémarrer le shell, et en arabe le panneau se lit de droite à gauche.
 

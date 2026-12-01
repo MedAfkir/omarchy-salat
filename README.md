@@ -163,7 +163,8 @@ settings.
 4. Compare `omarchy-shell salat today` with your mosque's timetable.
 5. Send a test notification: `omarchy-shell salat test`.
 6. Click the widget: the panel opens; Escape closes it.
-7. Change Omarchy's language (Setup > Region > Language) to French, then
+7. Change Omarchy's language (Setup > Region > Language; Setup > Language
+   before Omarchy 4 releases of late November 2026) to French, then
    Arabic: within seconds the bar, the tooltip and the panel follow, without
    restarting the shell, and in Arabic the panel reads right-to-left.
 
