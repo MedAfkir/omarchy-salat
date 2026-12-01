@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
@@ -59,6 +60,8 @@ Panel {
   readonly property var sky: Model.sky(day)
   readonly property color ground: Qt.darker(Qt.rgba(Commons.Color.popups.background.r,
     Commons.Color.popups.background.g, Commons.Color.popups.background.b, 1), 1.3)
+  // The sun's own color, natural like the sky's.
+  readonly property color sunColor: "#f6d59a"
 
   // A row of the day's list; the sky window is about three of them high.
   readonly property real rowHeight: Style.space(28)
@@ -114,6 +117,19 @@ Panel {
           height: root.rowHeight * 3 + Style.space(4)
           visible: root.day !== null
           radius: Style.cornerRadius
+          clip: true
+
+          // Model places things from the window's start edge, its right edge
+          // in a right-to-left language: the x of a distance from it.
+          readonly property bool mirrored: LayoutMirroring.enabled
+          function fromStart(distance) { return skyWindow.mirrored ? skyWindow.width - distance : distance }
+          // The ground's curve rises this high above the band; the sun's
+          // horizon runs halfway up it.
+          readonly property real hill: Style.space(6)
+          readonly property real horizonY: ground.y - hill / 2
+          // The sun's center keeps this far from the window's sides and top.
+          readonly property real inset: Style.space(16)
+          readonly property real glowRadius: Style.space(18)
 
           // From the zenith at the top to the horizon at the ground's edge.
           gradient: Gradient {
@@ -121,6 +137,61 @@ Panel {
             GradientStop {
               position: skyWindow.height > 0 ? ground.y / skyWindow.height : 1
               color: root.sky ? root.sky.horizon : "transparent"
+            }
+          }
+
+          // The sun where it stands in its course: a disc with a soft glow.
+          // Model gives its place from the start edge (across, 0 to 1) and
+          // from the horizon (up, 0 to 1 at the top); below the horizon, up
+          // runs down to -1, where it has sunk behind the ground, glow and
+          // all.
+          Item {
+            id: sun
+            readonly property var place: root.sky && root.sky.body === "sun" ? root.sky.position : null
+            readonly property real centerFromStart: skyWindow.inset
+              + (place ? place.across : 0) * (skyWindow.width - 2 * skyWindow.inset)
+            readonly property real centerY: !place ? 0
+              : place.up >= 0 ? skyWindow.horizonY - place.up * (skyWindow.horizonY - skyWindow.inset)
+              : skyWindow.horizonY - place.up * (skyWindow.glowRadius + skyWindow.hill)
+
+            visible: place !== null
+            width: skyWindow.glowRadius * 2
+            height: width
+            x: skyWindow.fromStart(centerFromStart) - width / 2
+            y: centerY - height / 2
+
+            Shape {
+              anchors.fill: parent
+
+              ShapePath {
+                strokeColor: "transparent"
+                fillGradient: RadialGradient {
+                  centerX: sun.width / 2
+                  centerY: sun.height / 2
+                  centerRadius: sun.width / 2
+                  focalX: sun.width / 2
+                  focalY: sun.height / 2
+                  GradientStop { position: 0; color: Qt.rgba(root.sunColor.r, root.sunColor.g, root.sunColor.b, 0.55) }
+                  GradientStop { position: 1; color: Qt.rgba(root.sunColor.r, root.sunColor.g, root.sunColor.b, 0) }
+                }
+
+                PathAngleArc {
+                  centerX: sun.width / 2
+                  centerY: sun.height / 2
+                  radiusX: sun.width / 2
+                  radiusY: sun.height / 2
+                  startAngle: 0
+                  sweepAngle: 360
+                }
+              }
+            }
+
+            Rectangle {
+              anchors.centerIn: parent
+              width: Style.space(12)
+              height: width
+              radius: width / 2
+              color: root.sunColor
             }
           }
 
@@ -163,6 +234,43 @@ Panel {
               anchors.top: parent.top
               height: parent.radius
               color: parent.color
+            }
+          }
+
+          // The ground's gentle curve along the horizon, behind which the
+          // sun sets; drawn from the start edge, so mirrored with the rest in
+          // a right-to-left language. Points go across as fractions of the
+          // width and rise in sevenths of the hill's height.
+          Shape {
+            id: hills
+            function across(fraction) { return skyWindow.fromStart(fraction * hills.width) }
+            function rise(sevenths) { return skyWindow.hill * (1 - sevenths / 7) }
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            y: ground.y - skyWindow.hill
+            height: skyWindow.hill + 1
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+              fillColor: root.ground
+              strokeColor: "transparent"
+              startX: hills.across(0)
+              startY: hills.rise(0)
+
+              PathCubic {
+                control1X: hills.across(0.17); control1Y: hills.rise(5)
+                control2X: hills.across(0.32); control2Y: hills.rise(-1)
+                x: hills.across(0.51); y: hills.rise(3)
+              }
+              PathCubic {
+                control1X: hills.across(0.69); control1Y: hills.rise(7)
+                control2X: hills.across(0.81); control2Y: hills.rise(6)
+                x: hills.across(1); y: hills.rise(1)
+              }
+              PathLine { x: hills.across(1); y: hills.height }
+              PathLine { x: hills.across(0); y: hills.height }
+              PathLine { x: hills.across(0); y: hills.rise(0) }
             }
           }
 

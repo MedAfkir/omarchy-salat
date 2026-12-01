@@ -23,7 +23,8 @@ English for the other languages until someone translates it.
 - **On click**: a panel with the day's six times (Fajr, Sunrise, Dhuhr, Asr,
   Maghrib, Isha), the next prayer highlighted, the date, the location and the
   calculation method. Its header is a window on the sky: night, dawn, day or
-  dusk, from the sun's real altitude, shown in degrees in a corner.
+  dusk, from the sun's real altitude, shown in degrees in a corner. By day the
+  sun stands where it is in its course, and sinks behind the ground as it sets.
 - **Notifications**: a notification when each prayer begins and, if you turn
   it on, a reminder a few minutes before. Do Not Disturb is respected: a
   held-back notification stays in the history.

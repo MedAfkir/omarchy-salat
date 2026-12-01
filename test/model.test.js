@@ -214,8 +214,9 @@ module.exports = function run(report) {
   // The times are rounded to the minute, so the sun reaches each one's angle
   // within thirty seconds of it.
   const MINUTE = 60000
-  // The sky over Paris at an instant, with the given settings.
-  const skyAt = (ms, settings) => Model.sky(Model.buildDay(new Date(ms), settings, loc))
+  // The sky at an instant, with the given settings, over Paris unless
+  // another location is given.
+  const skyAt = (ms, settings, location) => Model.sky(Model.buildDay(new Date(ms), settings, location || loc))
   const altitudeAt = (ms, settings) => skyAt(ms, settings).altitude
   const reachesWithinRounding = (date, angle, settings) => {
     const before = altitudeAt(date.getTime() - MINUTE / 2, settings)
@@ -305,6 +306,116 @@ module.exports = function run(report) {
   for (let t = at(2026, 11, 30, 0, 0).getTime(); t < at(2026, 12, 1, 0, 0).getTime(); t += MINUTE)
     assert.doesNotMatch(Model.altitudeText(skyAt(t, cfg), en), /-0°/)
   report("altitude label: a sun and whole degrees, in the language's digits; English, French, Arabic, Persian")
+
+  // ---- the sun in its course across the window: it shows while it stands
+  // above -3°, by day and through the first and last of twilight.
+  const DAY_START = at(2026, 11, 30, 0, 0).getTime()
+  const DAY_END = at(2026, 12, 1, 0, 0).getTime()
+  assert.strictEqual(Model.sky(afternoon).body, "sun", "14:00")
+  assert.strictEqual(skyAt(at(2026, 11, 30, 8, 10).getTime(), cfg).body, "sun", "08:10, -2.4°, before sunrise")
+  assert.notStrictEqual(Model.sky(morning).body, "sun", "08:00, -3.8°")
+  assert.notStrictEqual(Model.sky(night).body, "sun", "23:30")
+  assert.notStrictEqual(Model.sky(dawn).body, "sun", "05:55, before Fajr")
+  // The sun's course over Paris that day, minute by minute.
+  const course = []
+  for (let t = DAY_START; t < DAY_END; t += MINUTE) {
+    const s = skyAt(t, cfg)
+    assert.strictEqual(s.body === "sun", s.altitude > -3, `the sun at ${s.altitude.toFixed(2)}° at ${new Date(t)}`)
+    if (s.body === "sun") course.push({ t, altitude: s.altitude, across: s.position.across, up: s.position.up })
+  }
+  report("the sun: shows by day and not at night, while it stands above -3°")
+
+  // How high it stands, from the horizon (0) to the top of its course (1),
+  // and below the horizon down to -1, where it gives way at -3°: on the
+  // horizon at sunrise and Maghrib within the minute rounding of the times,
+  // at the top at Dhuhr, higher as it climbs.
+  const sunPosition = (ms, settings) => skyAt(ms, settings || cfg).position
+  const upAt = (ms) => sunPosition(ms).up
+  const sunriseMs = parisTimes.sunrise.getTime()
+  const maghribMs = parisTimes.maghrib.getTime()
+  assert.ok(upAt(sunriseMs - MINUTE / 2) <= 0 && 0 <= upAt(sunriseMs + MINUTE / 2), "on the horizon at sunrise")
+  assert.ok(upAt(maghribMs - MINUTE / 2) >= 0 && 0 >= upAt(maghribMs + MINUTE / 2), "on the horizon at Maghrib")
+  assert.ok(upAt(dhuhrMs) > 0.9999, `at the top at Dhuhr: ${upAt(dhuhrMs)}`)
+  assert.strictEqual(Model.sky(night).position, null, "no sun, no position")
+  for (const p of course) {
+    assert.ok(p.up >= -1 && p.up <= 1, `up ${p.up} at ${new Date(p.t)}`)
+    assert.strictEqual(p.up >= 0, p.altitude >= HORIZON, `above the horizon or below it at ${new Date(p.t)}`)
+  }
+  for (let i = 1; i < course.length; i++)
+    assert.ok(Math.sign(course[i].up - course[i - 1].up) === Math.sign(course[i].altitude - course[i - 1].altitude),
+      `higher as it climbs, lower as it sinks, at ${new Date(course[i].t)}`)
+  assert.ok(Math.min(...course.map((p) => p.up)) < -0.9, "it sinks behind the ground before it gives way")
+  // The real sun's course: a method that moves sunrise and Maghrib (Turkey's,
+  // by 7 minutes) or the user's offsets do not move it.
+  const shifted = config({ location: PARIS, method: "turkey", offsets: { sunrise: -20, maghrib: 15 } })
+  for (const ms of [sunriseMs, dhuhrMs, maghribMs])
+    assert.deepStrictEqual(sunPosition(ms, shifted), sunPosition(ms), `the same sun at ${new Date(ms)}`)
+  report("the sun: on the horizon at sunrise and Maghrib, at the top at Dhuhr, behind the ground below the horizon")
+
+  // Across the window, from its start edge (0) to its end edge (1): from
+  // 40 minutes before sunrise (08:21) to 40 minutes after sunset (16:57),
+  // worked out from the listed times, within a minute and a half of them.
+  const courseFrom = sunriseMs - 40 * MINUTE
+  const courseTo = maghribMs + 40 * MINUTE
+  for (const [what, date] of [
+    ["08:10, before sunrise", at(2026, 11, 30, 8, 10)], ["sunrise", parisTimes.sunrise], ["Dhuhr", parisTimes.dhuhr],
+    ["Asr", parisTimes.asr], ["Maghrib", parisTimes.maghrib], ["17:10, after Maghrib", at(2026, 11, 30, 17, 10)]
+  ]) {
+    const expected = (date.getTime() - courseFrom) / (courseTo - courseFrom)
+    const across = sunPosition(date.getTime()).across
+    assert.ok(Math.abs(across - expected) <= 1.5 * MINUTE / (courseTo - courseFrom),
+      `${what} (${Model.formatTime(date, en)}): ${across.toFixed(4)} across, expected ${expected.toFixed(4)}`)
+  }
+  assert.ok(Math.abs(sunPosition(dhuhrMs).across - 0.5) < 0.005, "Dhuhr in the middle")
+  for (const p of course) assert.ok(p.across >= 0 && p.across <= 1, `across ${p.across} at ${new Date(p.t)}`)
+  for (let i = 1; i < course.length; i++)
+    assert.ok(course[i].across > course[i - 1].across, `from start to end, at ${new Date(course[i].t)}`)
+  report("the sun: across the window from 40 minutes before sunrise to 40 minutes after sunset, from start to end")
+
+  // Beyond the polar circle the sun may neither rise nor set: in Tromsø on
+  // 1 December it stays below the horizon, but above -3° around noon; on
+  // 21 June it never sets. Its course then follows the hour angle, solar
+  // noon in the middle: a 24th of the window an hour.
+  const TROMSO = { name: "Tromsø", latitude: 69.6492, longitude: 18.9553 }
+  const tromso = config({ location: TROMSO })
+  const tromsoSky = (date) => skyAt(date.getTime(), tromso, Model.effectiveLocation(tromso, null))
+  for (const [what, y, m, d] of [["no sunrise, 1 December", 2026, 12, 1], ["no sunset, 21 June", 2026, 6, 21]]) {
+    const shown = []
+    for (let t = at(y, m, d, 0, 0).getTime(); t < at(y, m, d + 1, 0, 0).getTime(); t += MINUTE) {
+      const s = tromsoSky(new Date(t))
+      if (s.body !== "sun") continue
+      const { across, up } = s.position
+      assert.ok(across >= 0 && across <= 1 && up >= -1 && up <= 1, `${what}: ${across}, ${up} at ${new Date(t)}`)
+      shown.push({ t, altitude: s.altitude, across, up })
+    }
+    assert.ok(shown.length > 0, `${what}: the sun shows`)
+    const noon = shown.reduce((a, b) => (b.altitude > a.altitude ? b : a))
+    assert.ok(Math.abs(noon.across - 0.5) < 0.002, `${what}: solar noon in the middle, ${noon.across}`)
+    const hourLater = shown.find((p) => p.t === noon.t + 60 * MINUTE)
+    assert.ok(Math.abs(hourLater.across - noon.across - 1 / 24) < 0.0005, `${what}: a 24th of the window an hour`)
+  }
+  const polarNight = tromsoSky(at(2026, 12, 1, 11, 33))
+  assert.ok(polarNight.position.up < 0, "1 December: the sun at noon stays behind the ground")
+  for (let t = at(2026, 6, 21, 0, 0).getTime(); t < at(2026, 6, 22, 0, 0).getTime(); t += 10 * MINUTE)
+    assert.ok(tromsoSky(new Date(t)).position.up > 0, `21 June: above the horizon at ${new Date(t)}`)
+  // On the last days before the polar night the sun barely rises (0.6° at
+  // most in Tromsø on 20 November): it stays low in the window rather than
+  // standing at the top, and from day to day its noon height goes down
+  // smoothly into the polar night, behind the ground.
+  let previousNoon = null
+  for (let d = 20; d <= 30; d++) {
+    let noonSky = null
+    for (let t = at(2026, 11, d, 10, 0).getTime(); t <= at(2026, 11, d, 13, 0).getTime(); t += 5 * MINUTE) {
+      const s = tromsoSky(new Date(t))
+      if (!noonSky || s.altitude > noonSky.altitude) noonSky = s
+    }
+    assert.ok(noonSky.position.up < 0.25, `${d} November: ${noonSky.position.up} at noon, ${noonSky.altitude.toFixed(2)}° high`)
+    if (previousNoon !== null)
+      assert.ok(Math.abs(noonSky.position.up - previousNoon) < 0.1, `${d} November: ${previousNoon} the day before, ${noonSky.position.up}`)
+    previousNoon = noonSky.position.up
+  }
+  report("the sun beyond the polar circle: a position on days without sunrise or sunset, following the hour angle; "
+    + "low when it barely rises")
 
   // ---- panel
   assert.deepStrictEqual(afternoon.rows.map((r) => Model.label(r.key, en)),
