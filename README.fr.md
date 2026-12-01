@@ -23,7 +23,9 @@ une traduction.
   pendant ces dix minutes et pendant les cinq minutes qui précèdent une prière.
 - **Au clic** : un panneau avec les six horaires du jour (Fajr, Chourouq,
   Dhohr, Asr, Maghrib, Icha), la prochaine prière en évidence, la date, le lieu
-  et la méthode de calcul.
+  et la méthode de calcul. Son en-tête est une fenêtre sur le ciel : nuit,
+  aube, jour ou crépuscule, d'après la hauteur réelle du soleil, indiquée en
+  degrés dans un coin.
 - **Notifications** : une notification à l'heure de chaque prière, et, si vous
   l'activez, un rappel quelques minutes avant. Le mode Ne pas déranger est
   respecté : une notification retenue reste dans l'historique.
@@ -195,7 +197,10 @@ npm test
 ```
 
 Les tests tournent à chaque push et à chaque pull request (GitHub Actions). Ils
-passent par Model, la seule interface qu'utilise le shell. Pour chaque méthode,
+passent par Model, la seule interface qu'utilise le shell, sauf pour la hauteur
+du soleil, que le test du moteur compare à
+[JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) au dixième de degré près.
+Pour chaque méthode,
 la journée de prières que renvoie Model est comparée à
 [adhan-js](https://github.com/batoulapps/adhan-js) pour 12 villes, une date sur
 trois de 2026 : au plus une minute d'écart, et plus de 96 % de résultats
@@ -211,7 +216,7 @@ BarWidget.qml        texte de la barre, un exemplaire par écran
 Panel.qml            panneau de la journée
 Language.qml         la langue d'Omarchy, sous la forme qu'attendent les textes de Model
 i18n/                catalogues de traduction, un par langue
-lib/Model.js         réglages, journée, textes, décision des notifications
+lib/Model.js         réglages, journée, ciel, textes, décision des notifications
 lib/PrayerTimes.js   calcul astronomique, interne à Model
 test/                tests node
 ```
