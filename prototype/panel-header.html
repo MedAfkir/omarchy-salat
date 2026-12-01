@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Salat panel headers</title>
+<!--
+  PROTOTYPE, throwaway. Question: what can the panel's header look like?
+
+  Headers for Panel.qml, switchable via ?variant=, on a copy of the real
+  panel (rows, footer, bar label) fed by the real lib/Model.js,
+  lib/PrayerTimes.js and i18n catalogs. Only the header changes, except in
+  E, where the next prayer moves into the list.
+
+  Round 1 (A–E): text layouts. The user liked C (day timeline) a little and
+  asked for something graphic, out of the box.
+  Round 2 (C, F–I, the arrows' cycle): graphic headers drawn from the sun's
+  real altitude. Round 1 stays reachable with ?variant=A, B, D, E.
+
+  Verdict (2026-12-01): H (Sky window), then I (Light strip), then F (Sun
+  curve). H is the header to build in Panel.qml.
+
+  Run: npm run prototype, then open the printed URL. Arrow keys cycle variants.
+  Never merged into main: it lives on a throwaway branch.
+-->
+<style>
+  :root {
+    /* Sampled from a screenshot of the real panel (Tokyo Night). */
+    --bg: #1a1b26;
+    --border: #7aa2f7;
+    --fg: #a9b1d6;
+    --accent: #f7768e;
+    --dim: rgba(169, 177, 214, 0.6);
+    --faint: rgba(169, 177, 214, 0.25);
+    --accent-soft: rgba(247, 118, 142, 0.14);
+    --mono: "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+    --heading: 16px;
+    --subtitle: 13.5px;
+    --body: 12.5px;
+    --small: 11.5px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { min-height: 100vh; background: #13131b; color: var(--fg); font-family: var(--mono); }
+
+  /* ---- Omarchy bar (context only) */
+  .bar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    height: 30px; padding: 0 12px; font-size: 13px;
+    background: linear-gradient(90deg, #2a1b3d, #522a6c 45%, #6c528b);
+  }
+  .bar .clock { grid-column: 2; }
+  .bar .end { grid-column: 3; display: flex; gap: 14px; align-items: center; padding-inline-start: 16px; }
+  .widget { position: relative; white-space: nowrap; }
+  .widget.hl { color: var(--accent); }
+  .widget::after { content: ""; position: absolute; inset-inline: 0; bottom: -5px; height: 2px; background: currentColor; }
+
+  /* ---- Stage */
+  #stage { display: flex; justify-content: center; padding: 6px 16px 140px; }
+  #stage.all { flex-wrap: wrap; gap: 26px 22px; padding-top: 24px; align-items: flex-start; padding-inline-end: 300px; }
+  .cell { display: flex; flex-direction: column; gap: 8px; }
+  .cell > .cap { font: 600 12px system-ui, sans-serif; color: #d7d9e6; }
+  .cell > .cap span { font-weight: 400; color: #8e93aa; }
+
+  /* ---- Panel (copy of Panel.qml) */
+  .panel {
+    width: 332px; padding: 14px 16px; background: var(--bg); border: 2px solid var(--border);
+    display: flex; flex-direction: column; gap: 10px; font-size: var(--body);
+  }
+  .rule { height: 1px; background: var(--faint); }
+  .rows { display: flex; flex-direction: column; gap: 2px; }
+  .row {
+    position: relative; height: 28px; padding: 0 10px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: space-between; font-size: var(--subtitle);
+  }
+  .row .mid { position: absolute; left: 50%; transform: translateX(-50%); font-size: var(--body); color: var(--faint); white-space: nowrap; }
+  .row .mid.arabic { font-family: "Segoe UI", "Noto Naskh Arabic", system-ui, sans-serif; }
+  .row.past { color: var(--dim); }
+  .row.next { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .row.next .mid { color: var(--accent); }
+  .row .mid.cd { color: var(--dim); font-weight: 400; }
+  .row.next .mid.cd { color: var(--accent); font-weight: 700; }
+  .daysep { display: flex; align-items: center; gap: 8px; font-size: var(--small); color: var(--dim); margin: 4px 0 2px; }
+  .daysep::before, .daysep::after { content: ""; flex: 1; border-top: 1px dashed var(--faint); }
+  .nolo { white-space: pre-wrap; line-height: 1.45; }
+  .footer { display: flex; flex-direction: column; gap: 2px; font-size: var(--small); color: var(--dim); }
+
+  .acc { color: var(--accent) !important; }
+  .sub { color: var(--dim); }
+  .eyebrow { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .gear { width: 15px; height: 15px; color: var(--dim); flex: none; }
+
+  /* ---- A: current */
+  .hA { display: flex; flex-direction: column; gap: 2px; }
+  .hA .h1 { font-size: var(--heading); font-weight: 700; }
+
+  /* ---- B: countdown */
+  .hB .top { display: flex; justify-content: space-between; align-items: center; }
+  .hB .big { font-size: 38px; font-weight: 700; line-height: 1.1; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .hB .sub { margin-top: 2px; }
+  .track { position: relative; height: 4px; border-radius: 2px; background: var(--faint); margin-top: 12px; overflow: hidden; }
+  .track > i { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; background: var(--fg); }
+  .track.acc > i { background: var(--accent); }
+  .ends { display: flex; justify-content: space-between; font-size: var(--small); color: var(--dim); margin-top: 5px; }
+
+  /* ---- C: day timeline (the line is shared by C, F, H, I) */
+  .line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .line b { font-size: var(--heading); }
+  .line .cd { font-size: var(--heading); font-weight: 700; white-space: nowrap; }
+  .tl { position: relative; height: 36px; margin: 12px 8px 0; }
+  .tl .base, .tl .done { position: absolute; top: 25px; height: 2px; }
+  .tl .base { inset-inline: 0; background: var(--faint); }
+  .tl .done { inset-inline-start: 0; background: var(--dim); }
+  .tick { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10.5px; color: var(--dim); }
+  .tick i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--fg); background: var(--bg); margin-top: 1px; }
+  .tick.past i { border-color: var(--dim); background: var(--dim); }
+  .tick.next { color: var(--accent); font-weight: 700; }
+  .tick.next i { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .nowm { position: absolute; top: 17px; width: 2px; height: 18px; background: var(--fg); transform: translateX(-50%); border-radius: 1px; }
+  .nowm.out { background: none; border-inline-start: 2px dotted var(--fg); }
+  .panel[dir=rtl] .tick, .panel[dir=rtl] .nowm { transform: translateX(50%); }
+
+  /* ---- D: now / then */
+  .hD { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 14px; }
+  .hD .vr { background: var(--faint); }
+  .hD .name { font-size: 20px; font-weight: 700; margin-top: 3px; }
+  .hD .meta { color: var(--dim); margin-top: 2px; }
+
+  /* ---- E: calendar */
+  .hE { display: flex; align-items: center; gap: 12px; }
+  .hE .dnum { font-size: 40px; font-weight: 700; line-height: 1; min-width: 1.3em; text-align: center; }
+  .hE .dl1 { font-size: var(--subtitle); font-weight: 700; }
+  .hE .dl2, .hE .dl3 { color: var(--dim); margin-top: 2px; }
+  .hE .gear { margin-inline-start: auto; align-self: flex-start; }
+
+  /* ---- shared by the SVG headers */
+  svg.g { display: block; overflow: visible; }
+  svg .mk { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+  svg .mk.past { fill: var(--dim); stroke: var(--dim); }
+  svg .mk.next { fill: var(--accent); stroke: var(--accent); }
+  svg .ml { font: 9.5px var(--mono); fill: var(--dim); }
+  svg .ml.next { fill: var(--accent); font-weight: 700; }
+  svg .ax { font: 9px var(--mono); fill: var(--faint); }
+
+  /* ---- F: sun curve */
+  .hF .line { margin-bottom: 6px; }
+
+  /* ---- G: terminal graph (btop) */
+  .bx { position: relative; border: 1px solid var(--faint); border-radius: 6px; padding: 12px 8px 6px; margin-top: 7px; }
+  .bx .ttl, .bx .ttr { position: absolute; top: -0.75em; background: var(--bg); padding: 0 5px; line-height: 1.3; }
+  .bx .ttl { inset-inline-start: 8px; }
+  .bx .ttl b { font-size: var(--subtitle); }
+  .bx .ttr { inset-inline-end: 8px; font-weight: 700; }
+  .grid { display: flex; flex-direction: column; align-items: center; }
+  .brow { height: 15px; line-height: 15px; font-size: 16px; white-space: nowrap; }
+  .brow span { display: inline-block; width: 9px; text-align: center; overflow: visible; }
+  .brow .sun { color: #e0af68; }
+  .brow .ngt { color: #7aa2f7; opacity: 0.8; }
+  .brow .past { opacity: 0.35; }
+  .brow.lbl { margin-top: 4px; color: var(--dim); font-size: 11px; height: 13px; line-height: 13px; }
+  .brow.lbl .next { color: var(--accent); font-weight: 700; }
+  .brow.lbl .past { opacity: 0.5; }
+  .brow.cur { color: var(--fg); font-size: 10px; height: 13px; line-height: 13px; }
+
+  /* ---- H: sky window */
+  .win { position: relative; border-radius: 6px; overflow: hidden; }
+  .win .ov { position: absolute; inset-inline: 10px; bottom: 8px; }
+  .win .ov .sub { color: rgba(169, 177, 214, 0.75); }
+  .win .alt { position: absolute; top: 6px; inset-inline-end: 9px; font-size: var(--small); color: rgba(220, 225, 245, 0.7); }
+
+  /* ---- I: light strip */
+  .strip { position: relative; margin-top: 8px; }
+  .strip .lbls { position: relative; }
+  .strip .lbls span { position: absolute; transform: translateX(-50%); font-size: 10.5px; color: var(--dim); white-space: nowrap; }
+  .strip .lbls span.next { color: var(--accent); font-weight: 700; }
+  .strip .lbls span.past { opacity: 0.6; }
+
+  /* ---- Prototype chrome: deliberately not Omarchy-looking */
+  #dev {
+    position: fixed; top: 44px; right: 12px; width: 280px; z-index: 5;
+    background: #fffdf5; color: #1d1d1f; font: 12px/1.4 system-ui, sans-serif;
+    border: 2px dashed #f5b400; border-radius: 10px; padding: 10px 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  }
+  #dev h2 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 8px; color: #8a6d00; }
+  #dev .lab { font-weight: 600; margin: 8px 0 4px; }
+  #dev input[type=range] { width: 100%; }
+  #dev .desc { margin: 0 0 4px; color: #444; }
+  #dev .note { margin: 8px 0 0; color: #666; font-size: 11px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips button { font: inherit; font-size: 11.5px; border: 1px solid #ccc; background: #fff; color: #222; border-radius: 999px; padding: 2px 8px; cursor: pointer; }
+  .chips button.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  #state { font: 11px/1.5 ui-monospace, Consolas, monospace; background: #f3f1e8; border-radius: 6px; padding: 6px 8px; white-space: pre; margin: 8px 0 0; overflow: auto; }
+  #switcher {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px;
+    background: #fff; color: #111; font: 600 13px system-ui, sans-serif; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  }
+  #switcher button { border: 0; background: #ececec; border-radius: 999px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; }
+  #switcher .label { min-width: 230px; text-align: center; }
+  @media (max-width: 1100px) {
+    #dev { position: static; width: auto; max-width: 560px; margin: 0 auto 110px; }
+    #stage { padding-bottom: 24px; }
+    #stage.all { padding-inline-end: 16px; }
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="clock" id="clock"></span>
+    <span class="end"><span class="widget" id="widget"></span></span>
+  </div>
+
+  <main id="stage"></main>
+
+  <aside id="dev">
+    <h2>Prototype · simulated state</h2>
+    <p class="desc" id="vdesc"></p>
+    <div class="lab">Moment</div>
+    <div class="chips" id="scenarios"></div>
+    <div class="lab">Time: <span id="tval"></span></div>
+    <input type="range" id="slider" min="0" max="1439" step="1">
+    <div class="lab">Omarchy language</div>
+    <div class="chips" id="langs"></div>
+    <pre id="state"></pre>
+    <p class="note">Today, Paris (Omarchy weather location), Muslims of France. Hijri date in E: a preview from the browser's Umm al-Qura calendar (ticket #11). Gear: future settings view (#5, #8), not wired.</p>
+  </aside>
+
+  <nav id="switcher">
+    <button id="prev" title="Previous variant (←)">←</button>
+    <span class="label" id="vlabel"></span>
+    <button id="next" title="Next variant (→)">→</button>
+  </nav>
+
+<script type="module">
+// ------------------------------------------------------------ loading the real Model
+
+// Same trick as test/qmljs.js: strip `.pragma library` and `.import`, supply
+// the imports by hand, and expose every top-level function and var.
+async function loadQmlJs(url, cache = new Map()) {
+  if (cache.has(url)) return cache.get(url)
+  const imports = {}
+  const source = (await (await fetch(url)).text())
+    .replace(/^\s*\.pragma\s+library\s*$/m, "")
+    .replace(/^\s*\.import\s+"([^"]+)"\s+as\s+(\w+)\s*$/gm, (line, dependency, name) => {
+      imports[name] = new URL(dependency, new URL(url, location.href)).pathname
+      return ""
+    })
+  const names = Object.keys(imports)
+  const values = []
+  for (const name of names) values.push(await loadQmlJs(imports[name], cache))
+  const exported = [...new Set([...source.matchAll(/^(?:function|var)\s+(\w+)/gm)].map((m) => m[1]))]
+  const mod = new Function(...names, source + "\nreturn {" + exported.join(",") + "}")(...values)
+  cache.set(url, mod)
+  return mod
+}
+
+const json = async (url) => (await fetch(url)).json()
+const CACHE = new Map()
+const Model = await loadQmlJs("/lib/Model.js", CACHE)
+// The engine's internals (sunAt), for the sun's altitude at any instant.
+const PT = await loadQmlJs("/lib/PrayerTimes.js", CACHE)
+const [en, fr, ar] = await Promise.all([json("/i18n/en.json"), json("/i18n/fr.json"), json("/i18n/ar.json")])
+const catalogs = { en, fr, ar }
+const arabicNames = Model.catalogLookup(JSON.stringify(ar))
+
+// ------------------------------------------------------------ translation lookup (as test/translations.js)
+
+const REGISTRY = { en: { decimal: ".", zeroDigit: "0" }, fr: { decimal: ",", zeroDigit: "0" }, ar: { decimal: ".", zeroDigit: "0" } }
+
+function pluralCategory(code, count) {
+  const n = Math.abs(Math.trunc(Number(count) || 0))
+  const n100 = n % 100
+  if (code === "fr") return n <= 1 ? "one" : "other"
+  if (code === "ar") {
+    if (n <= 2) return ["zero", "one", "two"][n]
+    return n100 >= 3 && n100 <= 10 ? "few" : n100 >= 11 && n100 <= 99 ? "many" : "other"
+  }
+  return n === 1 ? "one" : "other"
+}
+
+function makeTr(lang) {
+  const layers = lang === "en" ? [[catalogs.en, "en"]] : [[catalogs[lang], lang], [catalogs.en, "en"]]
+  const reg = REGISTRY[lang]
+  const pick = (entry, code, count) => {
+    if (typeof entry === "string") return entry
+    if (!entry || typeof entry !== "object") return undefined
+    return entry[pluralCategory(code, count)] || entry.other
+  }
+  return {
+    t(key) {
+      for (const [c] of layers) { let v = c[key]; if (v && typeof v === "object") v = v.other; if (v) return v }
+      return key
+    },
+    tn(key, count) {
+      for (const [c, code] of layers) { const v = pick(c[key], code, count); if (v) return v }
+      return key
+    },
+    number(value, decimals) {
+      let text = decimals === undefined ? String(Number(value)) : Number(value).toFixed(decimals)
+      if (reg.decimal !== ".") text = text.replace(".", reg.decimal)
+      return text
+    }
+  }
+}
+
+// Texts the new headers need and the catalogs do not have yet.
+const P = {
+  en: { at: "at %1", tomorrowAt: "tomorrow at %1", tomorrow: "tomorrow", next: "Next", current: "Now", then: "Then",
+        since: "since %1", itsTime: "It's time", inShort: "in %1", nowWord: "now" },
+  fr: { at: "à %1", tomorrowAt: "demain à %1", tomorrow: "demain", next: "Prochaine", current: "En cours", then: "Ensuite",
+        since: "depuis %1", itsTime: "C'est l'heure", inShort: "dans %1", nowWord: "maintenant" },
+  ar: { at: "الساعة %1", tomorrowAt: "غدًا الساعة %1", tomorrow: "غدًا", next: "التالية", current: "الآن", then: "بعدها",
+        since: "منذ %1", itsTime: "حان الوقت", inShort: "بعد %1", nowWord: "الآن" }
+}
+// One letter per prayer for the terminal graph (G).
+P.en.initials = ["F", "S", "D", "A", "M", "I"]
+P.fr.initials = ["F", "C", "D", "A", "M", "I"]
+P.ar.initials = ["ف", "ش", "ظ", "ع", "م", "ء"]
+
+// ------------------------------------------------------------ helpers
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+const fill = Model.fill
+const GEAR = `<svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+
+const name = (ctx, key) => Model.label(key, ctx.tr)
+const time = (ctx, date) => Model.formatTime(date, ctx.tr)
+const intlLocale = (lang) => (lang === "ar" ? "ar-u-nu-latn" : lang)
+
+// "at 14:37", or "tomorrow at 07:08" after Isha.
+function nextWhen(ctx) {
+  const n = ctx.day.next
+  return fill(n.dayOffset > 0 ? ctx.p.tomorrowAt : ctx.p.at, [time(ctx, n.date)])
+}
+
+// The last event already reached, sunrise included.
+function lastPassed(day) {
+  let last = null
+  for (const e of day.schedule) if (e.date <= day.now) last = e
+  return last
+}
+
+const soon = (day) => day.next && day.next.isPrayer && day.remainingMs <= 5 * 60000
+const isNext = (day, row) => day.next !== null && day.next.dayOffset === 0 && day.next.key === row.key
+const isPast = (day, row) => row.date !== null && row.date.getTime() <= day.now.getTime()
+
+function hijri(date, lang) {
+  try {
+    const parts = new Intl.DateTimeFormat(intlLocale(lang) + (lang === "ar" ? "-ca-islamic-umalqura" : "-u-ca-islamic-umalqura"),
+      { day: "numeric", month: "long", year: "numeric" }).formatToParts(date)
+    const get = (type) => (parts.find((p) => p.type === type) || {}).value || ""
+    return `${get("day")} ${get("month")} ${get("year")}`
+  } catch (e) {
+    return ""
+  }
+}
+
+// ------------------------------------------------------------ the sun and the sky (round 2)
+
+const DAY = 86400000
+const RAD = Math.PI / 180
+
+// The sun's altitude in degrees at an instant, from the engine's own solar
+// coordinates: Fajr and Isha land on the method's angle, sunrise and Maghrib
+// on the horizon (−0.83°), Dhuhr on the curve's peak.
+function sunAltitude(date, loc) {
+  const ms = date.getTime()
+  const sun = PT.sunAt(2440587.5 + ms / DAY)
+  const ut = ((ms / 3600000) % 24 + 24) % 24
+  const hourAngle = 15 * (ut - (12 - sun.equation - loc.longitude / 15))
+  const lat = loc.latitude * RAD
+  const dec = sun.declination * RAD
+  return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(hourAngle * RAD)) / RAD
+}
+
+// Today's curve, sampled every ten minutes, and the vertical range the graphs use.
+function sunDay(now, loc, config) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const samples = []
+  let max = -90
+  for (let i = 0; i <= 144; i++) {
+    const t = start + i * DAY / 144
+    const alt = sunAltitude(new Date(t), loc)
+    samples.push({ t, alt })
+    max = Math.max(max, alt)
+  }
+  const params = Model.paramsFor(config)
+  const angles = [params.fajrAngle]
+  if (params.ishaInterval <= 0 && params.ishaAngle !== params.fajrAngle) angles.push(params.ishaAngle)
+  return { start, samples, maxAlt: max, low: -(Math.max(...angles) + 10), high: max + 6, angles, altNow: sunAltitude(now, loc) }
+}
+
+// Sky colours (zenith, horizon) by the sun's altitude, in Tokyo Night hues.
+const SKY = [
+  [-90, "#0b0c14", "#12131d"], [-18, "#0d0f1c", "#1a1b2e"], [-12, "#121530", "#2a2850"],
+  [-6, "#1c2048", "#53406f"], [-2, "#2a3263", "#a35f7c"], [1, "#34488a", "#d9845f"],
+  [6, "#3f5fa8", "#e0a46c"], [15, "#4870c0", "#a9b9d8"], [90, "#3d6fd6", "#8ab4f0"]
+]
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+const mixHex = (a, b, f) => "#" + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * f).toString(16).padStart(2, "0")).join("")
+function skyColors(alt) {
+  let i = 0
+  while (i < SKY.length - 2 && alt > SKY[i + 1][0]) i++
+  const [a0, t0, b0] = SKY[i], [a1, t1, b1] = SKY[i + 1]
+  const f = Math.max(0, Math.min(1, (alt - a0) / (a1 - a0)))
+  return { top: mixHex(t0, t1, f), bottom: mixHex(b0, b1, f) }
+}
+
+// Moon age as a fraction of the synodic month: 0 new, 0.5 full.
+function moonPhase(date) {
+  const jd = 2440587.5 + date.getTime() / DAY
+  return (((jd - 2451550.1) / 29.530588853) % 1 + 1) % 1
+}
+
+// The lit part of the moon, as seen from the northern hemisphere.
+function moonPath(cx, cy, r, phase) {
+  const waxing = phase < 0.5
+  const rx = Math.abs(Math.cos(2 * Math.PI * phase)) * r
+  const crescent = phase < 0.25 || phase > 0.75
+  const limb = waxing ? 1 : 0
+  const term = waxing ? (crescent ? 0 : 1) : (crescent ? 1 : 0)
+  return `M${cx},${cy - r} A${r},${r} 0 0 ${limb} ${cx},${cy + r} A${rx.toFixed(2)},${r} 0 0 ${term} ${cx},${cy - r}Z`
+}
+
+// Fixed stars for the sky window.
+const STARS = Array.from({ length: 26 }, (_, i) => {
+  const r = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1
+  return { x: r(1) * 296, y: 4 + r(2) * 66, s: 0.5 + r(3) * 0.7, a: 0.5 + r(4) * 0.5 }
+})
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+
+// ------------------------------------------------------------ the headers
+
+function headerA(ctx) {
+  const { day, tr } = ctx
+  const sub = Model.panelSubline(day, tr)
+  return `<div class="hA">
+    <div class="h1 ${day && day.nowActive ? "acc" : ""}">${esc(Model.panelHeadline(day, tr))}</div>
+    ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}
+  </div>`
+}
+
+function headerB(ctx) {
+  const { day, tr, p } = ctx
+  if (!day) return `<div class="hB"><div class="top"><span class="eyebrow">Salat</span>${GEAR}</div>
+    <div class="big">--:--</div><div class="sub">${esc(tr.t("panel.title"))}</div></div>`
+  const from = day.nowActive ? day.current : lastPassed(day)
+  const to = day.next
+  const pct = Math.min(100, Math.max(0, 100 * (day.now - from.date) / (to.date - from.date)))
+  let eyebrow, big, sub
+  if (day.nowActive) {
+    eyebrow = `<span class="eyebrow acc">${esc(p.itsTime)}</span>`
+    big = `<div class="big acc">${esc(name(ctx, day.current.key))}</div>`
+    sub = fill(p.since, [time(ctx, day.current.date)]) + " · " + Model.panelSubline(day, tr)
+  } else {
+    eyebrow = `<span class="eyebrow">${esc(p.next)} · ${esc(name(ctx, to.key))}</span>`
+    big = `<div class="big ${soon(day) ? "acc" : ""}">${esc(Model.formatCountdown(day.remainingMs, tr))}</div>`
+    sub = nextWhen(ctx)
+  }
+  return `<div class="hB">
+    <div class="top">${eyebrow}${GEAR}</div>
+    ${big}
+    <div class="sub">${esc(sub)}</div>
+    <div class="track ${day.nowActive || soon(day) ? "acc" : ""}"><i style="width:${pct.toFixed(1)}%"></i></div>
+    <div class="ends"><span>${esc(name(ctx, from.key))} ${esc(time(ctx, from.date))}</span><span>${esc(name(ctx, to.key))} ${esc(time(ctx, to.date))}</span></div>
+  </div>`
+}
+
+// "Fajr tomorrow at 07:08 ……… 12h06", or "Asr: it's time ……… Maghrib 16:56".
+function nextLine(ctx) {
+  const { day, tr } = ctx
+  return day.nowActive
+    ? `<b class="acc">${esc(Model.panelHeadline(day, tr))}</b><span class="sub">${esc(name(ctx, day.next.key))} ${esc(time(ctx, day.next.date))}</span>`
+    : `<span><b>${esc(name(ctx, day.next.key))}</b> <span class="sub">${esc(nextWhen(ctx))}</span></span>
+       <span class="cd ${soon(day) ? "acc" : ""}">${esc(Model.formatCountdown(day.remainingMs, tr))}</span>`
+}
+
+const titleOnly = (ctx) => `<div class="hA"><div class="h1">${esc(ctx.tr.t("panel.title"))}</div></div>`
+
+function headerC(ctx) {
+  const { day, tr } = ctx
+  if (!day) return `<div class="hC"><div class="line"><b>${esc(tr.t("panel.title"))}</b></div></div>`
+  const line = nextLine(ctx)
+
+  const rows = day.rows.filter((r) => r.date)
+  const start = rows[0].date.getTime() - 45 * 60000
+  const end = rows[rows.length - 1].date.getTime() + 45 * 60000
+  const pos = (t) => Math.min(100, Math.max(0, 100 * (t - start) / (end - start)))
+  const nowT = day.now.getTime()
+  const ticks = rows.map((r) => {
+    const active = day.nowActive && day.current.dayOffset === 0 && day.current.key === r.key
+    const cls = isNext(day, r) || active ? "next" : isPast(day, r) ? "past" : ""
+    return `<div class="tick ${cls}" style="inset-inline-start:${pos(r.date.getTime()).toFixed(2)}%"><span>${esc(tr.t("prayer." + r.key + ".short"))}</span><i></i></div>`
+  }).join("")
+  const out = nowT < start || nowT > end
+  return `<div class="hC">
+    <div class="line">${line}</div>
+    <div class="tl">
+      <div class="base"></div><div class="done" style="width:${pos(nowT).toFixed(2)}%"></div>
+      ${ticks}
+      <div class="nowm ${out ? "out" : ""}" style="inset-inline-start:${pos(nowT).toFixed(2)}%"></div>
+    </div>
+  </div>`
+}
+
+function headerD(ctx) {
+  const { day, tr, p } = ctx
+  if (!day) return `<div class="hA"><div class="h1">${esc(tr.t("panel.title"))}</div></div>`
+  const cur = lastPassed(day)
+  return `<div class="hD">
+    <div>
+      <div class="eyebrow ${day.nowActive ? "acc" : ""}">${esc(day.nowActive ? p.itsTime : p.current)}</div>
+      <div class="name ${day.nowActive ? "acc" : ""}">${esc(name(ctx, cur.key))}</div>
+      <div class="meta">${esc(fill(p.since, [time(ctx, cur.date)]))}</div>
+    </div>
+    <div class="vr"></div>
+    <div>
+      <div class="eyebrow">${esc(p.then)}</div>
+      <div class="name ${soon(day) ? "acc" : ""}">${esc(name(ctx, day.next.key))}</div>
+      <div class="meta">${esc(nextWhen(ctx))}</div>
+      <div class="meta">${esc(Model.formatCountdownLong(day.remainingMs, tr))}</div>
+    </div>
+  </div>`
+}
+
+function headerE(ctx) {
+  const { day, tr, lang } = ctx
+  const now = ctx.now
+  const loc = intlLocale(lang)
+  return `<div class="hE">
+    <div class="dnum">${esc(tr.number(now.getDate()))}</div>
+    <div>
+      <div class="dl1">${esc(now.toLocaleDateString(loc, { weekday: "long" }))}</div>
+      <div class="dl2">${esc(now.toLocaleDateString(loc, { month: "long", year: "numeric" }))}</div>
+      <div class="dl3">${esc(hijri(now, lang))}</div>
+    </div>
+    ${GEAR}
+  </div>`
+}
+
+// Class of a prayer mark: the next one (or the one that has just begun), past, or upcoming.
+function markClass(day, row) {
+  const active = day.nowActive && day.current.dayOffset === 0 && day.current.key === row.key
+  return isNext(day, row) || active ? "next" : isPast(day, row) ? "past" : ""
+}
+
+// F: the sun's altitude over the civil day, with the horizon and the method's
+// angle drawn as the thresholds that make the prayers.
+function headerF(ctx) {
+  const { day, tr } = ctx
+  if (!day) return titleOnly(ctx)
+  const s = ctx.sun, W = 296, H = 112, top = 14, bot = H - 2
+  const rtl = ctx.lang === "ar"
+  const X = (t) => { const x = (t - s.start) / DAY * W; return rtl ? W - x : x }
+  const Y = (a) => top + (s.high - a) / (s.high - s.low) * (bot - top)
+  const nowT = day.now.getTime()
+  const pt = (p) => `${X(p.t).toFixed(1)},${Y(p.alt).toFixed(1)}`
+  const nowPt = { t: nowT, alt: s.altNow }
+  const past = s.samples.filter((p) => p.t <= nowT).concat([nowPt]).map(pt).join(" ")
+  const future = [nowPt].concat(s.samples.filter((p) => p.t > nowT)).map(pt).join(" ")
+  const all = s.samples.map(pt).join(" ")
+  const y0 = Y(0)
+  const edge = rtl ? 2 : W - 2
+  const anchor = rtl ? "start" : "end"
+  const thresholds = s.angles.map((a) =>
+    `<line x1="0" x2="${W}" y1="${Y(-a)}" y2="${Y(-a)}" stroke="var(--faint)" stroke-dasharray="3 3"/>
+     <text class="ax" x="${edge}" y="${Y(-a) - 3}" text-anchor="${anchor}">−${tr.number(a)}°</text>`).join("")
+  // Each label goes on the side of its point that the curve leaves free.
+  const OFFSET = { fajr: [1, 11], sunrise: [-1, -4], dhuhr: [0, -7], asr: [1, -4], maghrib: [1, -4], isha: [-1, 11] }
+  const marks = day.rows.filter((r) => r.date).map((r) => {
+    const a = sunAltitude(r.date, ctx.loc)
+    const cx = X(r.date.getTime()), cy = Y(a)
+    const [side, dy] = OFFSET[r.key]
+    const dir = rtl ? -side : side
+    const anchor = dir > 0 ? "start" : dir < 0 ? "end" : "middle"
+    const cls = markClass(day, r)
+    return `<circle class="mk ${cls}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3"/>
+      <text class="ml ${cls}" x="${(cx + dir * 5).toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="${anchor}">${esc(tr.t("prayer." + r.key + ".short"))}</text>`
+  }).join("")
+  const sx = X(nowT), sy = Y(s.altNow)
+  const sunUp = s.altNow > -0.83
+  return `<div class="hF">
+    <div class="line">${nextLine(ctx)}</div>
+    <svg class="g" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <clipPath id="fAbove"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath>
+        <clipPath id="fBox"><rect x="-4" y="0" width="${W + 8}" height="${H}"/></clipPath>
+      </defs>
+      <rect x="0" y="${top - 14}" width="${W}" height="${y0 - top + 14}" fill="rgba(122,162,247,0.05)"/>
+      <rect x="0" y="${y0}" width="${W}" height="${Y(-Math.max(...s.angles)) - y0}" fill="rgba(187,154,247,0.07)"/>
+      <path d="M${X(s.start)},${y0} L${all} L${X(s.start + DAY)},${y0}Z" fill="rgba(224,175,104,0.16)" clip-path="url(#fAbove)"/>
+      <line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--dim)"/>
+      <text class="ax" x="${edge}" y="${y0 - 3}" text-anchor="${anchor}">0°</text>
+      ${thresholds}
+      <g clip-path="url(#fBox)">
+        <polyline points="${past}" fill="none" stroke="var(--dim)" stroke-width="1.5"/>
+        <polyline points="${future}" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+      </g>
+      <line x1="${sx}" x2="${sx}" y1="${top - 10}" y2="${bot}" stroke="var(--faint)" stroke-dasharray="2 2"/>
+      ${marks}
+      ${sy <= bot ? (sunUp
+        ? `<circle cx="${sx}" cy="${sy}" r="9" fill="rgba(224,175,104,0.2)"/><circle cx="${sx}" cy="${sy}" r="5" fill="#e0af68"/>`
+        : `<circle cx="${sx}" cy="${sy}" r="4.5" fill="var(--bg)" stroke="#e0af68" stroke-width="1.5"/>`) : ""}
+    </svg>
+  </div>`
+}
+
+// G: the same curve in braille inside a titled box, the way btop draws its
+// graphs. Pure text: at home in Omarchy, and simple in QML.
+function headerG(ctx) {
+  const { day, tr, p } = ctx
+  if (!day) return titleOnly(ctx)
+  const s = ctx.sun, N = 30, R = 4, D = R * 4
+  const rtl = ctx.lang === "ar"
+  const nowT = day.now.getTime()
+  // A deeper floor than the other graphs, so the night shows as a low shelf
+  // rather than nothing.
+  const floor = s.low - 14
+  const level = (a) => clamp((a - floor) / (s.high - floor), 0, 1) * D
+  const heights = [], times = []
+  for (let c = 0; c < 2 * N; c++) {
+    const t = s.start + (c + 0.5) / (2 * N) * DAY
+    times.push(t)
+    heights.push(Math.round(level(sunAltitude(new Date(t), ctx.loc))))
+  }
+  if (rtl) { heights.reverse(); times.reverse() }
+  const horizon = level(0)
+  const LEFT = [0x01, 0x02, 0x04, 0x40], RIGHT = [0x08, 0x10, 0x20, 0x80]
+  let graph = ""
+  for (let r = 0; r < R; r++) {
+    let line = ""
+    for (let i = 0; i < N; i++) {
+      let bits = 0
+      for (let dy = 0; dy < 4; dy++) {
+        const fromBottom = D - 1 - (r * 4 + dy)
+        if (fromBottom < heights[2 * i]) bits |= LEFT[dy]
+        if (fromBottom < heights[2 * i + 1]) bits |= RIGHT[dy]
+      }
+      const sunny = D - (r * 4 + 2) > horizon
+      const past = (rtl ? times[2 * i] : times[2 * i + 1]) <= nowT
+      line += `<span class="${sunny ? "sun" : "ngt"}${past ? " past" : ""}">${bits ? String.fromCharCode(0x2800 + bits) : " "}</span>`
+    }
+    graph += `<div class="brow">${line}</div>`
+  }
+  const col = (t) => { const i = clamp(Math.floor((t - s.start) / DAY * N), 0, N - 1); return rtl ? N - 1 - i : i }
+  const labels = Array(N).fill(" ")
+  const classes = Array(N).fill("")
+  day.rows.forEach((row, k) => {
+    if (!row.date) return
+    const i = col(row.date.getTime())
+    labels[i] = p.initials[k]
+    classes[i] = markClass(day, row)
+  })
+  const cursor = Array(N).fill(" ")
+  const ci = col(nowT)
+  cursor[ci] = "▲"
+  const stamp = [...`${Model.clockTime(day.now)} ☉${Math.round(s.altNow)}°`]
+  const from = ci + 2 + stamp.length <= N ? ci + 2 : ci - 1 - stamp.length
+  stamp.forEach((ch, k) => { cursor[from + k] = ch })
+  const cells = (arr, cls) => arr.map((c, i) => `<span class="${cls ? cls[i] : ""}">${esc(c)}</span>`).join("")
+  const title = day.nowActive
+    ? `<b class="acc">${esc(Model.panelHeadline(day, tr))}</b>`
+    : `<b>${esc(name(ctx, day.next.key))}</b> <span class="sub">${esc(nextWhen(ctx))}</span>`
+  const right = day.nowActive ? `${esc(name(ctx, day.next.key))} ${esc(time(ctx, day.next.date))}` : esc(Model.formatCountdown(day.remainingMs, tr))
+  return `<div class="hG"><div class="bx">
+    <span class="ttl">${title}</span>
+    <span class="ttr ${soon(day) || day.nowActive ? "acc" : ""}">${right}</span>
+    <div class="grid" dir="ltr">
+      ${graph}
+      <div class="brow lbl">${cells(labels, classes)}</div>
+      <div class="brow cur">${cells(cursor)}</div>
+    </div>
+  </div></div>`
+}
+
+// H: a window on the sky right now. Colour from the sun's altitude, the sun
+// where it stands over the day, or the moon (with its phase) over the night.
+function headerH(ctx) {
+  const { day, lang } = ctx
+  if (!day) return titleOnly(ctx)
+  const s = ctx.sun, W = 296, H = 118, HZ = 82
+  const rtl = lang === "ar"
+  const nowT = day.now.getTime()
+  const alt = s.altNow
+  const sky = skyColors(alt)
+  const mirror = (x) => (rtl ? W - x : x)
+  const byKey = (key, test) => day.schedule.filter((e) => e.key === key && test(e.date.getTime()))
+  let body = ""
+  if (alt > -3) {
+    const rise = byKey("sunrise", (t) => t <= nowT + DAY / 2).pop() || day.rows[1]
+    const set = byKey("maghrib", (t) => t >= rise.date.getTime())[0] || day.rows[4]
+    const a = rise.date.getTime() - 40 * 60000, b = set.date.getTime() + 40 * 60000
+    const x = mirror(14 + clamp((nowT - a) / (b - a), 0, 1) * (W - 28))
+    const y = HZ - (alt / s.maxAlt) * (HZ - 24)
+    body = `<circle cx="${x}" cy="${y}" r="26" fill="url(#hGlow)"/><circle cx="${x}" cy="${y}" r="7" fill="#f6d59a"/>`
+  } else {
+    const dusk = byKey("maghrib", (t) => t <= nowT).pop()
+    const dawn = byKey("sunrise", (t) => t > nowT)[0]
+    const f = dusk && dawn ? clamp((nowT - dusk.date.getTime()) / (dawn.date.getTime() - dusk.date.getTime()), 0, 1) : 0.5
+    const x = mirror(18 + f * (W - 36))
+    const y = HZ - 8 - Math.sin(Math.PI * f) * (HZ - 34)
+    body = `<circle cx="${x}" cy="${y}" r="16" fill="rgba(192,202,245,0.07)"/>
+      <circle cx="${x}" cy="${y}" r="8" fill="rgba(192,202,245,0.13)"/>
+      <path d="${moonPath(x, y, 8, moonPhase(day.now))}" fill="#c0caf5"/>`
+  }
+  const starAlpha = clamp((-alt - 4) / 10, 0, 1)
+  const stars = starAlpha > 0
+    ? STARS.map((st) => `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.s.toFixed(2)}" fill="#c0caf5" opacity="${(st.a * starAlpha).toFixed(2)}"/>`).join("")
+    : ""
+  return `<div class="hH"><div class="win">
+    <svg class="g" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.top}"/><stop offset="1" stop-color="${sky.bottom}"/></linearGradient>
+        <radialGradient id="hGlow"><stop offset="0" stop-color="#f6d59a" stop-opacity="0.55"/><stop offset="1" stop-color="#f6d59a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="${W}" height="${HZ + 4}" fill="url(#hSky)"/>
+      ${stars}
+      ${body}
+      <path d="M0,${HZ} C50,${HZ - 5} 95,${HZ + 1} 150,${HZ - 3} S240,${HZ - 6} ${W},${HZ - 1} L${W},${H} L0,${H}Z" fill="#14151e"/>
+    </svg>
+    <span class="alt">☉ ${esc(ctx.tr.number(Math.round(alt)))}°</span>
+    <div class="ov"><div class="line">${nextLine(ctx)}</div></div>
+  </div></div>`
+}
+
+// I: C's timeline as a band of the day's light: night, dawn, day and dusk in
+// colour, the prayers as cuts, the past veiled, a cursor for now.
+function headerI(ctx) {
+  const { day, tr } = ctx
+  if (!day) return titleOnly(ctx)
+  const s = ctx.sun, W = 296, BY = 9, BH = 22
+  const rtl = ctx.lang === "ar"
+  const X = (t) => { const x = (t - s.start) / DAY * W; return rtl ? W - x : x }
+  const nowT = day.now.getTime()
+  const stops = []
+  for (let i = 0; i <= 96; i++) {
+    const alt = sunAltitude(new Date(s.start + i * DAY / 96), ctx.loc)
+    const c = skyColors(alt)
+    stops.push(`<stop offset="${(i / 96).toFixed(4)}" stop-color="${mixHex(c.top, c.bottom, 0.6)}"/>`)
+  }
+  const rows = day.rows.filter((r) => r.date)
+  const cuts = rows.map((r) => {
+    const x = X(r.date.getTime()).toFixed(1)
+    return markClass(day, r) === "next"
+      ? `<line x1="${x}" x2="${x}" y1="${BY - 2}" y2="${BY + BH + 2}" stroke="var(--accent)" stroke-width="2.5"/>`
+      : `<line x1="${x}" x2="${x}" y1="${BY}" y2="${BY + BH}" stroke="var(--bg)" stroke-width="1.5"/>`
+  }).join("")
+  const nx = X(nowT)
+  const veil = rtl ? `<rect x="${nx}" y="${BY}" width="${W - nx}" height="${BH}" fill="rgba(19,19,27,0.5)"/>`
+                   : `<rect x="0" y="${BY}" width="${nx}" height="${BH}" fill="rgba(19,19,27,0.5)"/>`
+  // Labels under the band, on two lanes when they would collide.
+  const lanes = [-Infinity, -Infinity]
+  const labels = rows.map((r) => ({ r, x: X(r.date.getTime()), text: tr.t("prayer." + r.key + ".short") }))
+    .sort((a, b) => a.x - b.x)
+    .map((l) => {
+      const w = l.text.length * 6.4 + 6
+      const lane = l.x - w / 2 >= lanes[0] ? 0 : 1
+      lanes[lane] = l.x + w / 2
+      return `<span class="${markClass(day, l.r)}" style="left:${clamp(l.x, 8, W - 8).toFixed(1)}px;top:${lane * 13}px">${esc(l.text)}</span>`
+    }).join("")
+  return `<div class="hI">
+    <div class="line">${nextLine(ctx)}</div>
+    <div class="strip">
+      <svg class="g" width="${W}" height="${BY + BH + 4}" viewBox="0 0 ${W} ${BY + BH + 4}">
+        <defs>
+          <linearGradient id="iLight" x1="${rtl ? 1 : 0}" x2="${rtl ? 0 : 1}" y1="0" y2="0">${stops.join("")}</linearGradient>
+          <clipPath id="iBand"><rect x="0" y="${BY}" width="${W}" height="${BH}" rx="4"/></clipPath>
+        </defs>
+        <g clip-path="url(#iBand)">
+          <rect x="0" y="${BY}" width="${W}" height="${BH}" fill="url(#iLight)"/>
+          ${veil}
+        </g>
+        ${cuts}
+        <line x1="${nx}" x2="${nx}" y1="${BY - 1}" y2="${BY + BH + 1}" stroke="#e8ecff" stroke-width="2"/>
+        <path d="M${nx - 4},0 L${nx + 4},0 L${nx},6Z" fill="#e8ecff"/>
+      </svg>
+      <div class="lbls" dir="ltr" style="height:${lanes[1] > -Infinity ? 28 : 15}px">${labels}</div>
+    </div>
+  </div>`
+}
+
+const VARIANTS = [
+  { key: "A", name: "Current", header: headerA,
+    desc: "Today's Panel.qml header: next prayer and time, countdown as a phrase." },
+  { key: "B", name: "Countdown", header: headerB,
+    desc: "The time left, big, with a progress bar from the last prayer to the next one." },
+  { key: "C", name: "Day timeline", header: headerC,
+    desc: "A strip of the day: where you are among the six times, at a glance." },
+  { key: "D", name: "Now / Then", header: headerD,
+    desc: "Two columns: the current prayer period (since when) and the next one." },
+  { key: "E", name: "Calendar", header: headerE, list: "inline", footer: "short",
+    desc: "The header becomes the date (Gregorian + Hijri); the next prayer and its countdown move into the list." },
+  { key: "F", name: "Sun curve", header: headerF,
+    desc: "The sun's real altitude over 24 h. Each prayer sits where the curve crosses a threshold: the horizon, the method's angle (−12°), the peak. The graph shows why the times are what they are." },
+  { key: "G", name: "Terminal graph", header: headerG,
+    desc: "btop-style: the same curve in braille inside a titled box, gold by day, blue by night. Pure text: at home in Omarchy, simple in QML." },
+  { key: "H", name: "Sky window", header: headerH,
+    desc: "A window on the sky right now: its colour from the sun's altitude, the sun where it stands, the moon with its real phase and the stars at night." },
+  { key: "I", name: "Light strip", header: headerI,
+    desc: "C's timeline as a band of the day's light: night, dawn, day and dusk in colour, prayers as cuts, the past veiled." }
+]
+// Round 2 is what the arrows cycle through; round 1 stays reachable by URL.
+const ROUND = ["C", "F", "G", "H", "I"]
+const CYCLE = [...ROUND, "all"]
+const KNOWN = [...VARIANTS.map((v) => v.key), "all"]
+
+// ------------------------------------------------------------ list and footer (copies of Panel.qml)
+
+function rowHtml(ctx, row, cls, mid) {
+  return `<div class="row ${cls}"><span>${esc(name(ctx, row.key))}</span>${mid}<span>${esc(time(ctx, row.date))}</span></div>`
+}
+
+const arabicMid = (ctx, row) => ctx.lang === "ar" ? "" : `<span class="mid arabic">${esc(Model.label(row.key, arabicNames))}</span>`
+
+function listDefault(ctx) {
+  const { day } = ctx
+  return `<div class="rows">${day.rows.map((row) =>
+    rowHtml(ctx, row, isNext(day, row) ? "next" : isPast(day, row) ? "past" : "", arabicMid(ctx, row))).join("")}</div>`
+}
+
+// E: the next prayer carries its countdown in the middle column; after Isha,
+// tomorrow's Fajr is appended under a "tomorrow" divider.
+function listInline(ctx) {
+  const { day, tr, p } = ctx
+  const countdown = `<span class="mid cd">${esc(fill(p.inShort, [Model.formatCountdown(day.remainingMs, tr)]))}</span>`
+  const html = day.rows.map((row) => {
+    const active = day.nowActive && day.current.dayOffset === 0 && day.current.key === row.key
+    if (active) return rowHtml(ctx, row, "next", `<span class="mid cd">${esc(p.nowWord)}</span>`)
+    if (isNext(day, row)) return rowHtml(ctx, row, day.nowActive ? "" : "next", countdown)
+    return rowHtml(ctx, row, isPast(day, row) ? "past" : "", arabicMid(ctx, row))
+  })
+  if (day.next && day.next.dayOffset > 0) {
+    html.push(`<div class="daysep">${esc(p.tomorrow)}</div>`)
+    html.push(rowHtml(ctx, day.next, "next", countdown))
+  }
+  return `<div class="rows">${html.join("")}</div>`
+}
+
+function footer(ctx, mode) {
+  const { day, tr, config, lang, now } = ctx
+  const lines = []
+  if (mode !== "short") lines.push(now.toLocaleDateString(intlLocale(lang), { weekday: "long", year: "numeric", month: "long", day: "numeric" }))
+  if (day) lines.push(Model.locationText(day.location, tr))
+  if (day) lines.push(Model.methodLabel(config, tr))
+  return `<div class="footer">${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>`
+}
+
+function panelHtml(variant, ctx) {
+  const body = ctx.day
+    ? (variant.list === "inline" ? listInline(ctx) : listDefault(ctx))
+    : `<div class="nolo">${esc(Model.noLocationText(ctx.tr))}</div>`
+  return `<div class="panel" dir="${ctx.lang === "ar" ? "rtl" : "ltr"}">
+    ${variant.header(ctx)}
+    <div class="rule"></div>
+    ${body}
+    <div class="rule"></div>
+    ${footer(ctx, variant.footer)}
+  </div>`
+}
+
+// ------------------------------------------------------------ simulated state
+
+const config = Model.defaults()
+const WEATHER = { name: "Paris", latitude: 48.8566, longitude: 2.3522 }
+const LOCATION = Model.effectiveLocation(config, WEATHER)
+
+function todayAt(minutes) {
+  const d = new Date()
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(minutes / 60), minutes % 60, 0)
+}
+
+// Today's six times, in minutes since midnight, to place the scenarios.
+const T = {}
+for (const r of Model.buildDay(todayAt(12 * 60), config, LOCATION).rows)
+  T[r.key] = r.date.getHours() * 60 + r.date.getMinutes()
+
+const SCENARIOS = [
+  { key: "live", label: "Real time" },
+  { key: "midnight", label: "00:30", at: () => 30 },
+  { key: "fajr", label: "After Fajr", at: () => T.fajr + 20 },
+  { key: "morning", label: "Morning", at: () => T.sunrise + 70 },
+  { key: "soon", label: "Asr in 4 min", at: () => T.asr - 4 },
+  { key: "begun", label: "Asr has begun", at: () => T.asr + 3 },
+  { key: "night", label: "After Isha", at: () => T.isha + 50 },
+  { key: "none", label: "No location" }
+]
+
+const q = new URLSearchParams(location.search)
+const S = {
+  variant: KNOWN.includes(q.get("variant")) ? q.get("variant") : "H",
+  scenario: [...SCENARIOS.map((s) => s.key), "custom"].includes(q.get("s")) ? q.get("s") : "live",
+  minutes: q.has("t") ? Math.min(1439, Math.max(0, Number(q.get("t")) || 0)) : null,
+  lang: ["en", "fr", "ar"].includes(q.get("lang")) ? q.get("lang") : "en"
+}
+{
+  const sc = SCENARIOS.find((s) => s.key === S.scenario)
+  if (sc && sc.at) S.minutes = sc.at()
+}
+
+function nowDate() {
+  if (S.scenario === "live" || S.minutes === null) return new Date()
+  return todayAt(S.minutes)
+}
+
+function writeUrl() {
+  const u = new URLSearchParams({ variant: S.variant, s: S.scenario, lang: S.lang })
+  if (S.scenario === "custom") u.set("t", S.minutes)
+  history.replaceState(null, "", "?" + u)
+}
+
+// ------------------------------------------------------------ render
+
+function render() {
+  const now = nowDate()
+  const tr = makeTr(S.lang)
+  const day = Model.buildDay(now, config, S.scenario === "none" ? null : LOCATION)
+  const sun = day ? sunDay(now, LOCATION, config) : null
+  const ctx = { day, tr, p: P[S.lang], lang: S.lang, config, now, sun, loc: LOCATION }
+
+  // Bar
+  $("#clock").textContent = now.toLocaleDateString(intlLocale(S.lang), { weekday: "long" }) + " " + Model.formatTime(now, tr)
+  const widget = $("#widget")
+  widget.textContent = Model.barText(day, config, tr)
+  widget.classList.toggle("hl", !!(day && (day.nowActive || soon(day))))
+
+  // Stage
+  const stage = $("#stage")
+  stage.classList.toggle("all", S.variant === "all")
+  stage.innerHTML = S.variant === "all"
+    ? ROUND.map((k) => VARIANTS.find((v) => v.key === k))
+        .map((v) => `<div class="cell"><div class="cap">${v.key} · ${esc(v.name)} <span>— ${esc(v.desc)}</span></div>${panelHtml(v, ctx)}</div>`).join("")
+    : panelHtml(VARIANTS.find((v) => v.key === S.variant), ctx)
+
+  // Switcher and dev panel
+  const v = VARIANTS.find((x) => x.key === S.variant)
+  const position = CYCLE.includes(S.variant) ? `${CYCLE.indexOf(S.variant) + 1}/${CYCLE.length}` : "round 1"
+  $("#vlabel").textContent = v ? `${v.key} (${v.name})  ·  ${position}` : `Round 2, side by side  ·  ${position}`
+  $("#vdesc").textContent = v ? v.desc : "Round 2: C and the four graphic headers, same moment, same language."
+  $("#scenarios").innerHTML = SCENARIOS.map((s) => `<button data-s="${s.key}" class="${s.key === S.scenario ? "on" : ""}">${esc(s.label)}</button>`).join("")
+  $("#langs").innerHTML = ["en", "fr", "ar"].map((l) => `<button data-l="${l}" class="${l === S.lang ? "on" : ""}">${l}</button>`).join("")
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  if (document.activeElement !== $("#slider")) $("#slider").value = minutes
+  $("#tval").textContent = Model.clockTime(now) + (S.scenario === "custom" ? " (custom)" : "")
+
+  const entry = (e) => e ? `${e.key} ${Model.clockTime(e.date)}${e.dayOffset > 0 ? " (tomorrow)" : e.dayOffset < 0 ? " (yesterday)" : ""}` : "—"
+  $("#state").textContent = [
+    `now         ${Model.clockTime(now)}`,
+    `location    ${day ? "Paris (weather)" : "none"}`,
+    `next        ${entry(day && day.next)}`,
+    `current     ${entry(day && day.current)}`,
+    `nowActive   ${day ? day.nowActive : "—"}`,
+    `remaining   ${day && day.next ? Math.ceil(day.remainingMs / 60000) + " min" : "—"}`,
+    `sun alt.    ${sun ? sun.altNow.toFixed(1) + "°" : "—"}`,
+    `bar         ${Model.barText(day, config, tr)}`
+  ].join("\n")
+  writeUrl()
+}
+
+function $(s) { return document.querySelector(s) }
+
+function cycle(step) {
+  const i = CYCLE.indexOf(S.variant)
+  S.variant = CYCLE[(i + step + CYCLE.length) % CYCLE.length]
+  render()
+}
+
+$("#prev").onclick = () => cycle(-1)
+$("#next").onclick = () => cycle(1)
+document.addEventListener("keydown", (e) => {
+  const t = e.target
+  if (t.closest && t.closest("input, textarea, [contenteditable]")) return
+  if (e.key === "ArrowLeft") cycle(-1)
+  if (e.key === "ArrowRight") cycle(1)
+})
+$("#scenarios").onclick = (e) => {
+  const key = e.target.dataset && e.target.dataset.s
+  if (!key) return
+  const sc = SCENARIOS.find((s) => s.key === key)
+  S.scenario = key
+  if (sc.at) S.minutes = sc.at()
+  else if (key === "live") S.minutes = null
+  else if (S.minutes === null) S.minutes = new Date().getHours() * 60 + new Date().getMinutes()
+  render()
+}
+$("#langs").onclick = (e) => {
+  const l = e.target.dataset && e.target.dataset.l
+  if (l) { S.lang = l; render() }
+}
+$("#slider").oninput = (e) => {
+  S.scenario = "custom"
+  S.minutes = Number(e.target.value)
+  render()
+}
+
+render()
+// Like the widget: recompute every five seconds (only moves in real time).
+setInterval(() => { if (S.scenario === "live") render() }, 5000)
+</script>
+</body>
+</html>
