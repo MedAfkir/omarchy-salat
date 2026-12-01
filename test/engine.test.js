@@ -26,7 +26,7 @@ const SUN_ELEVATIONS = [
 
 module.exports = function run(report) {
   for (const [place, latitude, longitude, instant, expected] of SUN_ELEVATIONS) {
-    const altitude = PrayerTimes.sunAltitude(new Date(instant), latitude, longitude)
+    const altitude = PrayerTimes.sunCourse(new Date(instant), latitude, longitude).altitude
     assert.ok(Math.abs(altitude - expected) <= 0.1,
       `${place} at ${instant}: ${altitude.toFixed(3)}°, expected ${expected}°`)
   }

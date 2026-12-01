@@ -25,7 +25,8 @@ une traduction.
   Dhohr, Asr, Maghrib, Icha), la prochaine prière en évidence, la date, le lieu
   et la méthode de calcul. Son en-tête est une fenêtre sur le ciel : nuit,
   aube, jour ou crépuscule, d'après la hauteur réelle du soleil, indiquée en
-  degrés dans un coin.
+  degrés dans un coin. Le jour, le soleil se tient là où il en est de sa
+  course, et disparaît derrière le sol en se couchant.
 - **Notifications** : une notification à l'heure de chaque prière, et, si vous
   l'activez, un rappel quelques minutes avant. Le mode Ne pas déranger est
   respecté : une notification retenue reste dans l'historique.
