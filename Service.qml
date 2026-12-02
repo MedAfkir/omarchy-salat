@@ -186,7 +186,8 @@ Item {
   //
   //   omarchy-shell salat next     next prayer
   //   omarchy-shell salat today    today's times
-  //   omarchy-shell salat test     sends a test notification
+  //   omarchy-shell salat test     sends a test notification (also from the
+  //                                settings view's button)
   //   omarchy-shell salat reload   re-reads the settings
   ShellIpc {
     target: Model.IPC_TARGET
@@ -200,8 +201,7 @@ Item {
     }
 
     function test(): void {
-      var entry = root.day && root.day.next ? root.day.next : { key: "asr", date: new Date() }
-      root.send({ kind: "time", entry: entry, stamp: "", minutes: 0 })
+      root.send(Model.testAlert(root.day, new Date()))
     }
 
     function reload(): void {

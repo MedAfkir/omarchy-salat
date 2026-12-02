@@ -8,10 +8,11 @@ import "lib/Model.js" as Model
 // The panel that opens on a click in the bar. Two views on one surface:
 //   the day       the next prayer, the day's six times, the date, the
 //                 location and the calculation method;
-//   the settings  the calculation settings, changed here and written to the
-//                 file by the widget; reached from the day view (the gear,
-//                 Enter or S) and from the widget's IPC (settings). Escape
-//                 goes back to the day.
+//   the settings  the calculation, display and notification settings,
+//                 changed here and written to the file by the widget, and a
+//                 button that sends a test notification; reached from the
+//                 day view (the gear, Enter or S) and from the widget's IPC
+//                 (settings). Escape goes back to the day.
 //
 // It has no data of its own: it reads the day computed by the widget that
 // hosts it (hostWidget.day), recomputed every five seconds, and the settings
@@ -136,7 +137,7 @@ Panel {
   // them: an edit of the file by hand shows here. The rows are kept while
   // only values change, and rebuilt when the list itself does (Custom
   // chosen, Isha timed by minutes).
-  readonly property var fields: Model.calculationFields(config)
+  readonly property var fields: Model.settingsFields(config)
   readonly property string fieldPaths: fields.map(function(field) { return field.path }).join(" ")
 
   function fieldAt(path) {
@@ -147,7 +148,8 @@ Panel {
 
   // The keyboard cursor, on a field: shown once the keyboard moves it or the
   // mouse points at a field. j and k move it, h and l change the value,
-  // Enter types a number or opens a list.
+  // Enter types a number, opens a list, turns a switch over or presses the
+  // button.
   property int cursor: 0
   property bool cursorActive: false
   // While a number is typed in a field, or a list is open, the keys are
@@ -199,6 +201,12 @@ Panel {
     root.applyResult(Model.cycleSetting(root.config, path))
   }
 
+  // The test button: the service sends the notification, as it sends every
+  // other one; the widget asks it to.
+  function sendTest() {
+    if (root.hostWidget) root.hostWidget.sendTestNotification()
+  }
+
   // A field taken from the keyboard or the mouse, to type in or choose from:
   // the cursor goes there, and the last refusal is forgotten.
   function takeField(index) {
@@ -226,8 +234,8 @@ Panel {
     root.cursor = index
   }
 
-  // Enter or Space on the cursor's field: type a number, open a list, or
-  // take the other of two options.
+  // Enter or Space on the cursor's field: type a number, open a list, take
+  // the other of two options, turn a switch over, or press the button.
   function activateCursor() {
     var row = fieldRepeater.itemAt(root.cursor)
     if (!row || !row.field) return
@@ -863,6 +871,8 @@ Panel {
               // A choice among two options takes buttons, among more a list.
               readonly property bool isButtons: field !== null && field.kind === "choice" && field.options.length <= 2
               readonly property bool isList: field !== null && field.kind === "choice" && field.options.length > 2
+              readonly property bool isSwitch: field !== null && field.kind === "switch"
+              readonly property bool isAction: field !== null && field.kind === "action"
               readonly property string label: field ? Model.fieldLabel(field, root.tr) : ""
               readonly property string shownValue: field ? Model.fieldText(field, root.tr) : ""
               readonly property var choices: field && field.kind === "choice"
@@ -880,8 +890,10 @@ Panel {
                   row.startEditing("")
                 } else if (row.isList) {
                   listControl.open()
-                } else if (row.isButtons) {
+                } else if (row.isButtons || row.isSwitch) {
                   root.cycleField(row.field.path)
+                } else if (row.isAction) {
+                  root.sendTest()
                 }
               }
 
@@ -1081,6 +1093,52 @@ Panel {
                     else keyCatcher.forceActiveFocus()
                   }
                 }
+              }
+
+              // A switch: its label at the start, the switch at the end; on
+              // when its knob stands toward the end edge.
+              Item {
+                width: parent.width
+                height: switchControl.implicitHeight
+                visible: row.isSwitch
+
+                Text {
+                  anchors.left: parent.left
+                  anchors.right: switchControl.left
+                  anchors.rightMargin: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: row.label
+                  color: root.fg
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  elide: Text.ElideRight
+                }
+
+                ToggleSwitch {
+                  id: switchControl
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  checked: row.isSwitch && row.field.value === true
+                  hasCursor: row.hasCursor
+                  foreground: root.fg
+                  onToggled: root.cycleField(row.field.path)
+                  onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index) }
+                }
+              }
+
+              // The button that sends a test notification, across the panel.
+              Button {
+                width: parent.width
+                visible: row.isAction
+                text: row.label
+                iconText: "󰂚"
+                bordered: true
+                hasCursor: row.hasCursor
+                foreground: root.fg
+                fontFamily: root.fontFamily
+                onClicked: root.sendTest()
+                onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index) }
               }
 
               Text {

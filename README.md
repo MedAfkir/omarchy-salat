@@ -33,11 +33,14 @@ Swahili, Russian and German.
   or `S`) opens its settings view: the calculation method, custom angles
   (Fajr, and Isha by its angle or a fixed number of minutes after Maghrib),
   the Asr school, the high-latitude rule and a shift in minutes for each
-  time. A change shows in the bar and the panel at once; a value out of
-  range is refused with an explanation.
+  time; what the bar shows, the prayer names and the clock; the
+  notifications, and a button that sends a test one. A change shows in the
+  bar, the panel and the next notifications at once; a value out of range is
+  refused with an explanation.
 - **Notifications**: a notification when each prayer begins and, if you turn
-  it on, a reminder a few minutes before. Do Not Disturb is respected: a
-  held-back notification stays in the history.
+  it on, a reminder a few minutes before; you choose which prayers notify,
+  Sunrise included. Do Not Disturb is respected: a held-back notification
+  stays in the history.
 - **Offline and private**: no network access. The location comes from your
   settings or from Omarchy's weather location, never from IP geolocation.
 - **Calculation methods**: Muslims of France at 12° (the default), Muslim
@@ -126,16 +129,20 @@ immediately, without a restart. A complete example is in
 [`config.example.json`](config.example.json). A missing or invalid value falls
 back to its default.
 
-The calculation settings (`method`, `custom`, `asr`, `highLatitudeRule`,
-`offsets`) can also be changed in the panel's settings view, which writes
-this file for you; an edit by hand shows in the view. The other settings are
-edited in the file for now.
+Every setting but `location` can also be changed in the panel's settings
+view, which writes this file for you; an edit by hand shows in the view. The
+view has three sections: Calculation (with Adjustments, the shift of each
+time), Display and Notifications. The last one ends with a button that sends
+a test notification, as `omarchy-shell salat test` does: the next prayer's
+announcement, in your language, saying it is a test. It is sent even when
+notifications are off, but Do Not Disturb still holds it back.
 
 In the settings view, from the keyboard: `j`/`k` or the up and down arrows
 move between the fields, `h`/`l` or the left and right arrows change the value
-(the next option, half a degree, a minute), Enter types a number or opens a
-list (typing a digit starts the number too), Escape goes back to the day, and
-Tab moves to the neighbouring panel.
+(the next option, half a degree, a minute; toward the switch's knob when on
+turns a switch on, the other way off), Enter types a number, opens a list,
+turns a switch over or presses the button (typing a digit starts the number
+too), Escape goes back to the day, and Tab moves to the neighbouring panel.
 
 | Key | Values | Default | Purpose |
 |---|---|---|---|
@@ -166,7 +173,7 @@ adjustments in the settings view (`offsets` in the file).
 ```bash
 omarchy-shell salat next                        # next prayer
 omarchy-shell salat today                       # today's times
-omarchy-shell salat test                        # test notification
+omarchy-shell salat test                        # test notification (also a button in the settings)
 omarchy-shell salat reload                      # re-read the settings
 omarchy-shell io.github.medafkir.salat toggle     # open or close the panel
 omarchy-shell io.github.medafkir.salat settings   # open the panel's settings
@@ -199,9 +206,13 @@ settings.
    restarting the shell, and in Arabic the panel reads right-to-left.
 8. Change Omarchy's language to Turkish: the bar reads like
    `Öğle 13:05 · 1h12`. In English it gives times as `1:05 PM`.
-9. Set `prayerNames` to `arabic`, then `transliteration`, and
-   `timeFormat` to `12h`, then `24h`, in `~/.config/salat/config.json`:
-   the bar, the panel and `omarchy-shell salat today` follow at once.
+9. In the settings view's Display section, set the prayer names to Arabic,
+   then Transliteration, and the time format to 12-hour, then 24-hour: the
+   bar, the panel and `omarchy-shell salat today` follow at once. Set the
+   bar to show the time alone, then the countdown alone. Turn off the count
+   down to Sunrise between Fajr and Sunrise: the bar counts down to Dhuhr.
+   Set "Now" in the bar to 0 just after a prayer begins: the bar shows the
+   next prayer at once.
 10. Run `omarchy-shell io.github.medafkir.salat settings`: the panel opens on
     its settings. With the keyboard alone, change the method, choose Custom
     and type angles, time Isha by minutes, switch the Asr school and the
@@ -213,6 +224,16 @@ settings.
     choosing Custom from the list, and after leaving it, the keys still move
     the cursor. Hold `l` on a shift: it climbs to 60 without stuttering, and
     the file ends with 60. Tab moves to the neighbouring panel.
+11. In the Notifications section, press the test button (mouse, then Enter):
+    a notification comes in the current language, saying it is a test; in
+    Arabic too, and with the prayer names set to Arabic it names the prayer
+    in Arabic. Turn Sunrise on and set a reminder of a few minutes more than
+    the time left before the next prayer: the reminder comes within seconds.
+    Turn the next prayer off, then notifications altogether: it sends
+    nothing. `~/.config/salat/config.json` holds each change; set
+    `includeSunrise` to `false` there by hand while the view is open: its
+    switch turns off. With `h`/`l`, a switch turns on toward its knob's "on"
+    side, in Arabic too.
 
 ## Translations
 
@@ -263,7 +284,8 @@ test.
 ```
 manifest.json        plugin declaration (service + bar widget)
 Service.qml          notifications, a single instance per session
-BarWidget.qml        bar text, one copy per monitor; writes the settings changed in the panel
+BarWidget.qml        bar text, one copy per monitor; writes the settings changed in the panel,
+                     asks the service for the test notification
 Panel.qml            day panel and its settings view
 Language.qml         Omarchy's language, as Model's texts take it
 i18n/                translation catalogs, one per language
