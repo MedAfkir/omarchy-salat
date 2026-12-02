@@ -25,6 +25,8 @@ English for the other languages until someone translates it.
   calculation method. Its header is a window on the sky: night, dawn, day or
   dusk, from the sun's real altitude, shown in degrees in a corner. By day the
   sun stands where it is in its course, and sinks behind the ground as it sets.
+  At night the moon crosses the window with its real phase, and stars come out
+  as the sky darkens.
 - **Notifications**: a notification when each prayer begins and, if you turn
   it on, a reminder a few minutes before. Do Not Disturb is respected: a
   held-back notification stays in the history.
@@ -195,10 +197,11 @@ npm test
 ```
 
 The suite runs on every push and pull request (GitHub Actions). The tests go
-through Model, the single interface the shell uses, except for the sun's
-altitude, which the engine's own test compares with
-[JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) within a tenth of a
-degree. For every method, the day
+through Model, the single interface the shell uses, except for the astronomy
+behind the panel's sky, which the engine's own test checks: the sun's
+altitude against [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) within a
+tenth of a degree, and the moon's phase against the U.S. Naval Observatory's
+new and full moons within half a day. For every method, the day
 of prayers Model returns is compared with
 [adhan-js](https://github.com/batoulapps/adhan-js) for 12 cities, one date in
 three of 2026: at most one minute apart, and more than 96 % of times identical
@@ -231,7 +234,8 @@ test/                node tests
 ## License and credits
 
 MIT license. Sun position from the U.S. Naval Observatory's approximate solar
-coordinates. The calculation rules (methods, Asr, high latitudes, rounding)
+coordinates; the moon's phase from the largest terms of Jean Meeus's
+*Astronomical Algorithms* (chapter 47). The calculation rules (methods, Asr, high latitudes, rounding)
 follow [adhan-js](https://github.com/batoulapps/adhan-js) (MIT), which is only
 used by the tests and is not shipped with the plugin.
 

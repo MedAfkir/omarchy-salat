@@ -336,7 +336,6 @@ module.exports = function run(report) {
   assert.ok(upAt(sunriseMs - MINUTE / 2) <= 0 && 0 <= upAt(sunriseMs + MINUTE / 2), "on the horizon at sunrise")
   assert.ok(upAt(maghribMs - MINUTE / 2) >= 0 && 0 >= upAt(maghribMs + MINUTE / 2), "on the horizon at Maghrib")
   assert.ok(upAt(dhuhrMs) > 0.9999, `at the top at Dhuhr: ${upAt(dhuhrMs)}`)
-  assert.strictEqual(Model.sky(night).position, null, "no sun, no position")
   for (const p of course) {
     assert.ok(p.up >= -1 && p.up <= 1, `up ${p.up} at ${new Date(p.t)}`)
     assert.strictEqual(p.up >= 0, p.altitude >= HORIZON, `above the horizon or below it at ${new Date(p.t)}`)
@@ -416,6 +415,164 @@ module.exports = function run(report) {
   }
   report("the sun beyond the polar circle: a position on days without sunrise or sunset, following the hour angle; "
     + "low when it barely rises")
+
+  // ---- the moon by night: it shows while the sun stands at -3° or below,
+  // in its place.
+  assert.strictEqual(Model.sky(night).body, "moon", "23:30")
+  assert.strictEqual(Model.sky(dawn).body, "moon", "05:55, before Fajr")
+  assert.strictEqual(Model.sky(morning).body, "moon", "08:00, -3.8°")
+  assert.notStrictEqual(Model.sky(afternoon).body, "moon", "14:00")
+  for (let t = DAY_START; t < DAY_END; t += MINUTE) {
+    const s = skyAt(t, cfg)
+    assert.strictEqual(s.body, s.altitude > -3 ? "sun" : "moon", `${s.body} at ${s.altitude.toFixed(2)}° at ${new Date(t)}`)
+  }
+  report("the moon: shows at night and not by day, while the sun stands at -3° or below")
+
+  // Across the window, from its start edge (0) to its end edge (1), over the
+  // night from the last Maghrib (16:57 on 30 November) to the next sunrise
+  // (08:22 on 1 December), worked out from the listed times, within a minute
+  // and a half of them. Up, from the horizon (0) to the top of its course
+  // (1), a half-sine arc over the night: at the top in the middle of the
+  // night, sin 45° = 0.7071 high a quarter and three quarters of the way.
+  const nightFrom = parisTimes.maghrib.getTime()
+  const nightTo = night.schedule.find((e) => e.key === "sunrise" && e.dayOffset === 1).date.getTime()
+  const nightTime = (fraction) => nightFrom + fraction * (nightTo - nightFrom)
+  const moonAt = (ms, settings, location) => {
+    const s = skyAt(ms, settings || cfg, location)
+    assert.strictEqual(s.body, "moon", `the moon at ${new Date(ms)}`)
+    return s
+  }
+  const withinNight = 1.5 * MINUTE / (nightTo - nightFrom)
+  for (const [what, date] of [
+    ["Isha", parisTimes.isha], ["23:30", night.now], ["00:30", afterMidnight.now], ["05:55", at(2026, 12, 1, 5, 55)],
+    ["Fajr", night.next.date], ["08:00", at(2026, 12, 1, 8, 0)]
+  ]) {
+    const expected = (date.getTime() - nightFrom) / (nightTo - nightFrom)
+    const across = moonAt(date.getTime()).position.across
+    assert.ok(Math.abs(across - expected) <= withinNight,
+      `${what} (${Model.formatTime(date, en)}): ${across.toFixed(4)} across, expected ${expected.toFixed(4)}`)
+  }
+  for (const [what, fraction, up] of [["a quarter", 0.25, 0.7071], ["the middle", 0.5, 1], ["three quarters", 0.75, 0.7071]]) {
+    const position = moonAt(nightTime(fraction)).position
+    assert.ok(Math.abs(position.across - fraction) <= withinNight, `${what} of the night: ${position.across} across`)
+    assert.ok(Math.abs(position.up - up) <= 0.005, `${what} of the night: ${position.up} up, expected ${up}`)
+  }
+  // Within the window all night, from start to end, rising to the middle of
+  // the night and sinking after it.
+  const moonCourse = []
+  for (let t = nightFrom; t <= nightTo; t += MINUTE) {
+    const s = skyAt(t, cfg)
+    if (s.body !== "moon") continue
+    const { across, up } = s.position
+    assert.ok(across >= 0 && across <= 1 && up >= 0 && up <= 1, `${across}, ${up} at ${new Date(t)}`)
+    moonCourse.push({ t, across, up })
+  }
+  assert.ok(moonCourse.length > 14 * 60, `the moon shows most of the night: ${moonCourse.length} minutes`)
+  for (let i = 1; i < moonCourse.length; i++) {
+    const [a, b] = [moonCourse[i - 1], moonCourse[i]]
+    assert.ok(b.across > a.across, `from start to end, at ${new Date(b.t)}`)
+    assert.ok(b.t <= nightTime(0.5) ? b.up > a.up : b.up < a.up, `rising, then sinking, at ${new Date(b.t)}`)
+  }
+  // In Tromsø on 1 December the sun does not rise: the moon's course follows
+  // the hour angle, solar midnight in the middle, at the top of its arc.
+  const polarMoon = []
+  for (let t = at(2026, 12, 1, 0, 0).getTime(); t < at(2026, 12, 2, 0, 0).getTime(); t += MINUTE) {
+    const s = tromsoSky(new Date(t))
+    if (s.body !== "moon") continue
+    const { across, up } = s.position
+    assert.ok(across >= 0 && across <= 1 && up >= 0 && up <= 1, `Tromsø: ${across}, ${up} at ${new Date(t)}`)
+    polarMoon.push({ altitude: s.altitude, across, up })
+  }
+  assert.ok(polarMoon.length > 18 * 60, `Tromsø: the moon shows most of the day, ${polarMoon.length} minutes`)
+  const solarMidnight = polarMoon.reduce((a, b) => (b.altitude < a.altitude ? b : a))
+  assert.ok(Math.abs(solarMidnight.across - 0.5) < 0.002 && solarMidnight.up > 0.9999,
+    `Tromsø: solar midnight in the middle, at the top, ${solarMidnight.across}, ${solarMidnight.up}`)
+  report("the moon: across the window from the last Maghrib to the next sunrise, a half-sine arc over the night; "
+    + "beyond the polar circle, by the hour angle")
+
+  // Its phase, the real one (the USNO's dates), and the side it is lit on,
+  // from the window's start edge so that a right-to-left layout mirrors it:
+  // a waxing moon is lit on the right north of the equator, toward the end
+  // edge where the sun has set, and on the left south of it. On the night of
+  // 30 November it wanes, a few hours before its last quarter (06:08 UT on
+  // 1 December): a little more than half lit. On 20 December it waxes,
+  // between its first quarter (17 December) and full (24 December).
+  const CAPE_TOWN = { name: "Cape Town", latitude: -33.9249, longitude: 18.4241 }
+  const capeTown = config({ location: CAPE_TOWN })
+  const capeTownMoon = (date) => moonAt(date.getTime(), capeTown, Model.effectiveLocation(capeTown, null)).moon
+  const waning = Model.sky(night).moon
+  assert.strictEqual(waning.waxing, false, "30 November: waning")
+  assert.ok(waning.age > 0.5 && waning.age < 0.75, `30 November: ${waning.age}, between full and last quarter`)
+  assert.ok(waning.illuminated > 0.5 && waning.illuminated < 0.6, `30 November: ${waning.illuminated} lit`)
+  assert.strictEqual(waning.litSide, "start", "waning, north: lit on the left")
+  assert.strictEqual(capeTownMoon(night.now).litSide, "end", "waning, south: lit on the right")
+  const waxingNight = at(2026, 12, 20, 22, 0)
+  const waxing = moonAt(waxingNight.getTime()).moon
+  assert.strictEqual(waxing.waxing, true, "20 December: waxing")
+  assert.ok(waxing.age > 0.25 && waxing.age < 0.5, `20 December: ${waxing.age}, between first quarter and full`)
+  assert.ok(waxing.illuminated > 0.5 && waxing.illuminated < 1, `20 December: ${waxing.illuminated} lit`)
+  assert.strictEqual(waxing.litSide, "end", "waxing, north: lit on the right")
+  assert.strictEqual(capeTownMoon(waxingNight).litSide, "start", "waxing, south: lit on the left")
+  // Full at 01:28 UT on 24 December, new at 00:52 UT on 9 December.
+  assert.ok(moonAt(at(2026, 12, 24, 2, 28).getTime()).moon.illuminated > 0.99, "full moon")
+  assert.ok(moonAt(at(2026, 12, 9, 1, 52).getTime()).moon.illuminated < 0.01, "new moon")
+  assert.strictEqual(Model.sky(afternoon).moon, null, "by day, no moon")
+  report("the moon: its real phase, lit on the right as it waxes in the north, on the left in the south")
+
+  // ---- the stars: how visible they are, from none (0) to all (1), as the
+  // sky darkens: none while the sun stands above -4°, all below -14°, fading
+  // in between in proportion. At the listed times of methods whose angles
+  // fall in between: 0.8 at Fajr for the Muslims of France (12° below), 0.5
+  // and 0.2 at a custom Fajr and Isha 9° and 6° below; within the minute
+  // rounding of the times.
+  assert.strictEqual(skyAt(dhuhrMs, cfg).stars, 0, "at noon, none")
+  assert.strictEqual(Model.sky(afternoon).stars, 0, "at 14:00, none")
+  assert.strictEqual(skyAt(at(2026, 12, 1, 0, 0).getTime(), cfg).stars, 1, "at midnight, all")
+  assert.strictEqual(skyAt(mwlTimes.fajr.getTime(), mwl).stars, 1, "at Fajr, 18° below, all")
+  const twilight = config({ location: PARIS, method: "custom", custom: { fajrAngle: 9, ishaAngle: 6, ishaInterval: 0 } })
+  const twilightTimes = timesOf(twilight)
+  for (const [what, date, settings, expected] of [
+    ["Fajr, 12° below", parisTimes.fajr, cfg, 0.8], ["Isha, 12° below", parisTimes.isha, cfg, 0.8],
+    ["Fajr, 9° below", twilightTimes.fajr, twilight, 0.5], ["Isha, 6° below", twilightTimes.isha, twilight, 0.2]
+  ]) {
+    const stars = skyAt(date.getTime(), settings).stars
+    assert.ok(Math.abs(stars - expected) <= 0.01, `${what} (${Model.formatTime(date, en)}): ${stars}, expected ${expected}`)
+  }
+  // Over the day, minute by minute: they fade out at dawn and come out at
+  // dusk, more of them as the sun sinks.
+  let fading = 0
+  let previous = null
+  for (let t = DAY_START; t < DAY_END; t += MINUTE) {
+    const s = skyAt(t, cfg)
+    assert.ok(s.stars >= 0 && s.stars <= 1, `${s.stars} at ${new Date(t)}`)
+    assert.strictEqual(s.stars === 0, s.altitude >= -4, `none above -4°, at ${new Date(t)}`)
+    assert.strictEqual(s.stars === 1, s.altitude <= -14, `all below -14°, at ${new Date(t)}`)
+    if (s.stars > 0 && s.stars < 1) fading++
+    if (previous && previous.stars > 0 && previous.stars < 1)
+      assert.ok(Math.sign(s.stars - previous.stars) === Math.sign(previous.altitude - s.altitude),
+        `more stars as the sun sinks, fewer as it climbs, at ${new Date(t)}`)
+    previous = s
+  }
+  assert.ok(fading > 2 * 60, `fading through twilight: ${fading} minutes`)
+  report("the stars: none at noon, all at midnight, fading through twilight between -4° and -14°")
+
+  // The star field the panel repeats rather than invents: each star within
+  // the window, across from its start edge (0) to its end edge (1), up from
+  // the horizon (0) to its top edge (1), with a brightness from faint to
+  // bright (1); spread over the whole sky, some fainter than others.
+  const field = Model.STAR_FIELD
+  assert.ok(field.length >= 20, `${field.length} stars`)
+  for (const { across, up, brightness } of field)
+    assert.ok(across >= 0 && across <= 1 && up > 0 && up < 1 && brightness > 0 && brightness <= 1,
+      `a star at ${across}, ${up}, ${brightness} bright`)
+  for (let q = 0; q < 4; q++) {
+    const inQuarter = (value) => value >= q / 4 && value < (q + 1) / 4
+    assert.ok(field.some((s) => inQuarter(s.across)), `stars across the ${q + 1}th quarter of the width`)
+    assert.ok(field.some((s) => inQuarter(s.up)), `stars up the ${q + 1}th quarter of the height`)
+  }
+  const brightness = field.map((s) => s.brightness)
+  assert.ok(Math.min(...brightness) < 0.6 && Math.max(...brightness) > 0.9, "faint stars and bright ones")
+  report("the star field: within the window, spread over the sky, faint and bright")
 
   // ---- panel
   assert.deepStrictEqual(afternoon.rows.map((r) => Model.label(r.key, en)),

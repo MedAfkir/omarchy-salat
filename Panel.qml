@@ -60,8 +60,10 @@ Panel {
   readonly property var sky: Model.sky(day)
   readonly property color ground: Qt.darker(Qt.rgba(Commons.Color.popups.background.r,
     Commons.Color.popups.background.g, Commons.Color.popups.background.b, 1), 1.3)
-  // The sun's own color, natural like the sky's.
+  // The sun's own color, and the moon's and the stars', natural like the
+  // sky's.
   readonly property color sunColor: "#f6d59a"
+  readonly property color moonColor: "#c0caf5"
 
   // A row of the day's list; the sky window is about three of them high.
   readonly property real rowHeight: Style.space(28)
@@ -123,12 +125,15 @@ Panel {
           // in a right-to-left language: the x of a distance from it.
           readonly property bool mirrored: LayoutMirroring.enabled
           function fromStart(distance) { return skyWindow.mirrored ? skyWindow.width - distance : distance }
-          // The ground's curve rises this high above the band; the sun's
-          // horizon runs halfway up it.
+          // The ground's curve rises this high above the band; the horizon
+          // the sun, the moon and the stars stand on runs halfway up it.
           readonly property real hill: Style.space(6)
           readonly property real horizonY: ground.y - hill / 2
-          // The sun's center keeps this far from the window's sides and top.
+          // The sun's and the moon's centers keep this far from the
+          // window's sides and top: across their course, Model's fraction
+          // of the window runs between the two insets.
           readonly property real inset: Style.space(16)
+          function courseFromStart(across) { return skyWindow.inset + across * (skyWindow.width - 2 * skyWindow.inset) }
           readonly property real glowRadius: Style.space(18)
 
           // From the zenith at the top to the horizon at the ground's edge.
@@ -140,6 +145,34 @@ Panel {
             }
           }
 
+          // The stars as the sky darkens: Model's fixed field, each star at
+          // its brightness, all of them at Model's visibility; placed from
+          // the start edge, up from the horizon to the window's top edge.
+          Item {
+            id: stars
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: skyWindow.horizonY
+            opacity: root.sky ? root.sky.stars : 0
+            visible: opacity > 0
+
+            Repeater {
+              model: Model.STAR_FIELD
+
+              Rectangle {
+                required property var modelData
+                width: Style.spaceReal(2.4) * modelData.brightness
+                height: width
+                radius: width / 2
+                x: skyWindow.fromStart(modelData.across * stars.width) - width / 2
+                y: (1 - modelData.up) * stars.height - height / 2
+                color: root.moonColor
+                opacity: modelData.brightness
+              }
+            }
+          }
+
           // The sun where it stands in its course: a disc with a soft glow.
           // Model gives its place from the start edge (across, 0 to 1) and
           // from the horizon (up, 0 to 1 at the top); below the horizon, up
@@ -148,8 +181,7 @@ Panel {
           Item {
             id: sun
             readonly property var place: root.sky && root.sky.body === "sun" ? root.sky.position : null
-            readonly property real centerFromStart: skyWindow.inset
-              + (place ? place.across : 0) * (skyWindow.width - 2 * skyWindow.inset)
+            readonly property real centerFromStart: skyWindow.courseFromStart(place ? place.across : 0)
             readonly property real centerY: !place ? 0
               : place.up >= 0 ? skyWindow.horizonY - place.up * (skyWindow.horizonY - skyWindow.inset)
               : skyWindow.horizonY - place.up * (skyWindow.glowRadius + skyWindow.hill)
@@ -192,6 +224,82 @@ Panel {
               height: width
               radius: width / 2
               color: root.sunColor
+            }
+          }
+
+          // The moon by night, with its real phase, where the night stands
+          // (its place in the sky is not modelled): a soft halo, its disc
+          // faintly, and its lit part, the limb round the lit side and the
+          // terminator back across the disc. Model places it like the sun,
+          // up from resting on the horizon to the top of its course, and
+          // gives the side it is lit on toward the start or the end edge,
+          // mirrored with the window.
+          Item {
+            id: moon
+            readonly property bool shows: root.sky !== null && root.sky.body === "moon"
+            readonly property var place: shows ? root.sky.position : null
+            readonly property var phase: shows ? root.sky.moon : null
+            readonly property real radius: Style.space(7)
+            readonly property real centerFromStart: skyWindow.courseFromStart(place ? place.across : 0)
+            readonly property real lowest: skyWindow.horizonY - radius
+            readonly property real centerY: lowest - (place ? place.up : 0) * (lowest - skyWindow.inset)
+            readonly property bool litRight: phase !== null && (phase.litSide === "end") !== skyWindow.mirrored
+            // The terminator is half an ellipse, as wide as the disc at new
+            // and full moon, straight at the quarters; it bulges toward the
+            // lit side while less than half the disc is lit.
+            readonly property real terminatorRadius: phase ? Math.abs(1 - 2 * phase.illuminated) * radius : 0
+            readonly property bool crescent: phase !== null && phase.illuminated < 0.5
+
+            visible: shows
+            width: radius * 4
+            height: width
+            x: skyWindow.fromStart(centerFromStart) - width / 2
+            y: centerY - height / 2
+
+            Rectangle {
+              anchors.fill: parent
+              radius: width / 2
+              color: Qt.rgba(root.moonColor.r, root.moonColor.g, root.moonColor.b, 0.07)
+            }
+
+            Rectangle {
+              anchors.centerIn: parent
+              width: moon.radius * 2
+              height: width
+              radius: width / 2
+              color: Qt.rgba(root.moonColor.r, root.moonColor.g, root.moonColor.b, 0.13)
+            }
+
+            Shape {
+              anchors.fill: parent
+              preferredRendererType: Shape.CurveRenderer
+
+              ShapePath {
+                fillColor: root.moonColor
+                strokeColor: "transparent"
+
+                // The limb: from the top, round the lit side, to the bottom
+                // (angles clockwise from 3 o'clock).
+                PathAngleArc {
+                  centerX: moon.width / 2
+                  centerY: moon.height / 2
+                  radiusX: moon.radius
+                  radiusY: moon.radius
+                  startAngle: -90
+                  sweepAngle: moon.litRight ? 180 : -180
+                }
+
+                // The terminator: from the bottom back to the top.
+                PathAngleArc {
+                  moveToStart: false
+                  centerX: moon.width / 2
+                  centerY: moon.height / 2
+                  radiusX: moon.terminatorRadius
+                  radiusY: moon.radius
+                  startAngle: 90
+                  sweepAngle: moon.crescent === moon.litRight ? -180 : 180
+                }
+              }
             }
           }
 
