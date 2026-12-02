@@ -29,6 +29,12 @@ Swahili, Russian and German.
   sun stands where it is in its course, and sinks behind the ground as it sets.
   At night the moon crosses the window with its real phase, and stars come out
   as the sky darkens.
+- **Settings in the panel**: the gear at the bottom of the panel (or Enter,
+  or `S`) opens its settings view: the calculation method, custom angles
+  (Fajr, and Isha by its angle or a fixed number of minutes after Maghrib),
+  the Asr school, the high-latitude rule and a shift in minutes for each
+  time. A change shows in the bar and the panel at once; a value out of
+  range is refused with an explanation.
 - **Notifications**: a notification when each prayer begins and, if you turn
   it on, a reminder a few minutes before. Do Not Disturb is respected: a
   held-back notification stays in the history.
@@ -120,6 +126,17 @@ immediately, without a restart. A complete example is in
 [`config.example.json`](config.example.json). A missing or invalid value falls
 back to its default.
 
+The calculation settings (`method`, `custom`, `asr`, `highLatitudeRule`,
+`offsets`) can also be changed in the panel's settings view, which writes
+this file for you; an edit by hand shows in the view. The other settings are
+edited in the file for now.
+
+In the settings view, from the keyboard: `j`/`k` or the up and down arrows
+move between the fields, `h`/`l` or the left and right arrows change the value
+(the next option, half a degree, a minute), Enter types a number or opens a
+list (typing a digit starts the number too), Escape goes back to the day, and
+Tab moves to the neighbouring panel.
+
 | Key | Values | Default | Purpose |
 |---|---|---|---|
 | `location` | `{ "name", "latitude", "longitude" }` | empty | Your location; empty = Omarchy's weather location |
@@ -141,8 +158,8 @@ back to its default.
 
 Your mosque's. In France, many mosques use **Muslims of France (12°)**,
 others the **Muslim World League (18° / 17°)** or their own settings. If your
-times differ from your mosque's by a few minutes, correct them with
-`offsets`.
+times differ from your mosque's by a few minutes, correct them with the
+adjustments in the settings view (`offsets` in the file).
 
 ## Commands
 
@@ -151,10 +168,11 @@ omarchy-shell salat next                        # next prayer
 omarchy-shell salat today                       # today's times
 omarchy-shell salat test                        # test notification
 omarchy-shell salat reload                      # re-read the settings
-omarchy-shell io.github.medafkir.salat toggle   # open or close the panel
+omarchy-shell io.github.medafkir.salat toggle     # open or close the panel
+omarchy-shell io.github.medafkir.salat settings   # open the panel's settings
 ```
 
-The last command can be bound to a keyboard shortcut.
+The last two commands can be bound to keyboard shortcuts.
 
 With the mouse: a left click opens the panel, a middle click re-reads the
 settings.
@@ -184,6 +202,15 @@ settings.
 9. Set `prayerNames` to `arabic`, then `transliteration`, and
    `timeFormat` to `12h`, then `24h`, in `~/.config/salat/config.json`:
    the bar, the panel and `omarchy-shell salat today` follow at once.
+10. Run `omarchy-shell io.github.medafkir.salat settings`: the panel opens on
+    its settings. With the keyboard alone, change the method, choose Custom
+    and type angles, time Isha by minutes, switch the Asr school and the
+    high-latitude rule, and shift a time: the bar, the day view (Escape) and
+    `omarchy-shell salat today` follow within seconds, and
+    `~/.config/salat/config.json` holds the change. Type `45` as an angle:
+    it is refused with an explanation and the file is untouched. Edit the
+    file by hand while the view is open: the view shows the edit. Tab moves
+    to the neighbouring panel.
 
 ## Translations
 
@@ -235,7 +262,7 @@ test.
 manifest.json        plugin declaration (service + bar widget)
 Service.qml          notifications, a single instance per session
 BarWidget.qml        bar text, one copy per monitor
-Panel.qml            day panel
+Panel.qml            day panel and its settings view
 Language.qml         Omarchy's language, as Model's texts take it
 i18n/                translation catalogs, one per language
 lib/Model.js         settings, day of prayers, sky, texts, notification decisions

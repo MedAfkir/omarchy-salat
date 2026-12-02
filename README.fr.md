@@ -30,6 +30,13 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   course, et disparaît derrière le sol en se couchant. La nuit, la lune
   traverse la fenêtre avec sa phase réelle, et les étoiles apparaissent à
   mesure que le ciel s'assombrit.
+- **Réglages dans le panneau** : l'engrenage en bas du panneau (ou Entrée,
+  ou `S`) ouvre sa vue des réglages : la méthode de calcul, des angles
+  personnalisés (Fajr, et Icha par son angle ou par un nombre fixe de
+  minutes après le Maghrib), l'école de l'Asr, la règle des hautes latitudes
+  et un décalage en minutes pour chaque horaire. Un changement se voit
+  aussitôt dans la barre et le panneau ; une valeur hors limites est refusée
+  avec une explication.
 - **Notifications** : une notification à l'heure de chaque prière, et, si vous
   l'activez, un rappel quelques minutes avant. Le mode Ne pas déranger est
   respecté : une notification retenue reste dans l'historique.
@@ -123,6 +130,17 @@ modifications s'appliquent immédiatement, sans redémarrage. Un exemple complet
 est dans [`config.example.json`](config.example.json). Une valeur absente ou
 invalide reprend sa valeur par défaut.
 
+Les réglages du calcul (`method`, `custom`, `asr`, `highLatitudeRule`,
+`offsets`) se changent aussi dans la vue des réglages du panneau, qui écrit ce
+fichier pour vous ; une modification à la main s'y affiche. Les autres
+réglages se modifient dans le fichier pour l'instant.
+
+Dans la vue des réglages, au clavier : `j`/`k` ou les flèches haut et bas
+passent d'un champ à l'autre, `h`/`l` ou les flèches gauche et droite changent
+la valeur (l'option suivante, un demi-degré, une minute), Entrée saisit un
+nombre ou ouvre une liste (taper un chiffre commence aussi la saisie), Échap
+revient à la journée, et Tab passe au panneau voisin.
+
 | Clé | Valeurs | Par défaut | Rôle |
 |---|---|---|---|
 | `location` | `{ "name", "latitude", "longitude" }` | vide | Votre position ; vide = position météo d'Omarchy |
@@ -145,7 +163,8 @@ invalide reprend sa valeur par défaut.
 Prenez celle de votre mosquée. En France, beaucoup de mosquées utilisent
 **Musulmans de France (12°)**, d'autres la **Ligue islamique mondiale
 (18° / 17°)** ou des réglages propres. Si vos horaires diffèrent de quelques
-minutes de ceux de votre mosquée, corrigez-les avec `offsets`.
+minutes de ceux de votre mosquée, corrigez-les avec les ajustements de la vue
+des réglages (`offsets` dans le fichier).
 
 ## Commandes
 
@@ -154,10 +173,11 @@ omarchy-shell salat next                        # prochaine prière
 omarchy-shell salat today                       # horaires du jour
 omarchy-shell salat test                        # notification d'essai
 omarchy-shell salat reload                      # relire les réglages
-omarchy-shell io.github.medafkir.salat toggle   # ouvrir ou fermer le panneau
+omarchy-shell io.github.medafkir.salat toggle     # ouvrir ou fermer le panneau
+omarchy-shell io.github.medafkir.salat settings   # ouvrir les réglages du panneau
 ```
 
-La dernière commande peut être associée à un raccourci clavier.
+Les deux dernières commandes peuvent être associées à des raccourcis clavier.
 
 Avec la souris : un clic gauche ouvre le panneau, un clic du milieu relit les
 réglages.
@@ -187,6 +207,16 @@ réglages.
 9. Mettre `prayerNames` à `arabic`, puis `transliteration`, et
    `timeFormat` à `12h`, puis `24h`, dans `~/.config/salat/config.json` :
    la barre, le panneau et `omarchy-shell salat today` suivent aussitôt.
+10. Lancer `omarchy-shell io.github.medafkir.salat settings` : le panneau
+    s'ouvre sur ses réglages. Au clavier seul, changer la méthode, choisir
+    Personnalisée et saisir des angles, calculer l'Icha en minutes, changer
+    l'école de l'Asr et la règle des hautes latitudes, et décaler un horaire :
+    la barre, la vue du jour (Échap) et `omarchy-shell salat today` suivent en
+    quelques secondes, et `~/.config/salat/config.json` contient le
+    changement. Saisir `45` comme angle : la valeur est refusée avec une
+    explication et le fichier n'est pas touché. Modifier le fichier à la main
+    pendant que la vue est ouverte : la vue affiche la modification. Tab passe
+    au panneau voisin.
 
 ## Traductions
 
@@ -240,7 +270,7 @@ bornés dans le test.
 manifest.json        déclaration du plugin (service + widget de barre)
 Service.qml          notifications, une seule instance par session
 BarWidget.qml        texte de la barre, un exemplaire par écran
-Panel.qml            panneau de la journée
+Panel.qml            panneau de la journée et vue des réglages
 Language.qml         la langue d'Omarchy, sous la forme qu'attendent les textes de Model
 i18n/                catalogues de traduction, un par langue
 lib/Model.js         réglages, journée, ciel, textes, décision des notifications

@@ -48,6 +48,15 @@ BarWidget {
     recompute()
   }
 
+  // Settings changed in the panel's settings view: taken here at once, so
+  // the bar and the panel follow without waiting, and written to the file,
+  // atomically, so it is never left half-written. The service and the
+  // widgets on the other monitors follow through their file watchers.
+  function saveConfig(next) {
+    root.config = next
+    configFile.setText(Model.serializeConfig(next))
+  }
+
   onConfigChanged: recompute()
   onLocationChanged: recompute()
 
@@ -57,6 +66,7 @@ BarWidget {
     id: configFile
     path: root.configPath
     watchChanges: true
+    atomicWrites: true
     printErrors: false
     onFileChanged: reload()
     onLoaded: {
@@ -69,6 +79,7 @@ BarWidget {
       root.config = Model.defaults()
       root.configMissing = true
     }
+    onSaveFailed: function(error) { console.warn("salat: cannot write " + path + ": " + error) }
   }
 
   FileView {
@@ -132,6 +143,10 @@ BarWidget {
     if (panelLoader.item) panelLoader.item.toggle()
   }
 
+  function openSettings() {
+    if (panelLoader.item) panelLoader.item.openSettings()
+  }
+
   function closeForPopoutSwitch() {
     if (panelLoader.item) panelLoader.item.closeForPopoutSwitch()
   }
@@ -167,7 +182,8 @@ BarWidget {
     }
   }
 
-  // omarchy-shell io.github.medafkir.salat toggle   (for a keyboard shortcut)
+  // omarchy-shell io.github.medafkir.salat toggle     (for a keyboard shortcut)
+  // omarchy-shell io.github.medafkir.salat settings   (the panel's settings view)
   ShellIpc {
     target: Model.PLUGIN_ID
 
@@ -176,6 +192,7 @@ BarWidget {
     function show(): void { root.open() }
     function hide(): void { root.close() }
     function toggle(): void { root.togglePanel() }
+    function settings(): void { root.openSettings() }
     function refresh(): void { root.broadcast("refresh") }
   }
 
