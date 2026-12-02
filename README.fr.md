@@ -215,8 +215,11 @@ réglages.
     quelques secondes, et `~/.config/salat/config.json` contient le
     changement. Saisir `45` comme angle : la valeur est refusée avec une
     explication et le fichier n'est pas touché. Modifier le fichier à la main
-    pendant que la vue est ouverte : la vue affiche la modification. Tab passe
-    au panneau voisin.
+    pendant que la vue est ouverte : la vue affiche la modification. Après
+    avoir choisi Personnalisée dans la liste, puis l'avoir quittée, les
+    touches déplacent toujours le curseur. Maintenir `l` sur un décalage : il
+    monte jusqu'à 60 sans à-coups, et le fichier finit à 60. Tab passe au
+    panneau voisin.
 
 ## Traductions
 
@@ -269,7 +272,7 @@ bornés dans le test.
 ```
 manifest.json        déclaration du plugin (service + widget de barre)
 Service.qml          notifications, une seule instance par session
-BarWidget.qml        texte de la barre, un exemplaire par écran
+BarWidget.qml        texte de la barre, un exemplaire par écran ; écrit les réglages changés dans le panneau
 Panel.qml            panneau de la journée et vue des réglages
 Language.qml         la langue d'Omarchy, sous la forme qu'attendent les textes de Model
 i18n/                catalogues de traduction, un par langue

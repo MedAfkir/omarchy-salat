@@ -8,10 +8,10 @@ import "lib/Model.js" as Model
 // The panel that opens on a click in the bar. Two views on one surface:
 //   the day       the next prayer, the day's six times, the date, the
 //                 location and the calculation method;
-//   the settings  the calculation settings, changed without touching the
-//                 file; reached from the day view (the gear, Enter or S) and
-//                 from the widget's IPC (settings). Escape goes back to the
-//                 day.
+//   the settings  the calculation settings, changed here and written to the
+//                 file by the widget; reached from the day view (the gear,
+//                 Enter or S) and from the widget's IPC (settings). Escape
+//                 goes back to the day.
 //
 // It has no data of its own: it reads the day computed by the widget that
 // hosts it (hostWidget.day), recomputed every five seconds, and the settings
@@ -87,26 +87,39 @@ Panel {
 
   // ---------------------------------------------------------------- views
 
-  // "day" or "settings". The panel opens on the day, but from the widget's
-  // IPC settings.
+  // The view shown: "day" or "settings". The panel opens on the day; the
+  // widget's IPC command settings opens it on the settings.
   property string view: "day"
 
   // A list open over the settings view closes with the view.
   signal dismissLists()
 
+  // Also from the IPC while the settings show already: a list open closes, a
+  // number typed is applied, and the cursor goes back to the first field.
   function showSettings(fromKeyboard) {
+    root.dismissLists()
+    root.releaseKeys()
     root.problem = null
     root.cursor = 0
     root.cursorActive = fromKeyboard === true
     settingsScroll.contentY = 0
     root.view = "settings"
+    if (root.opened) keyCatcher.forceActiveFocus()
   }
 
+  // Back to the day, from Escape or the back button.
   function showDay() {
+    root.leaveSettings()
+    keyCatcher.forceActiveFocus()
+  }
+
+  // Closes what the settings view has open, a typed number applied, and
+  // shows the day.
+  function leaveSettings() {
     root.dismissLists()
+    root.releaseKeys()
     root.problem = null
     root.view = "day"
-    keyCatcher.forceActiveFocus()
   }
 
   // omarchy-shell io.github.medafkir.salat settings
@@ -115,12 +128,7 @@ Panel {
     if (!root.opened) root.open()
   }
 
-  onOpenedChanged: {
-    if (root.opened) return
-    root.dismissLists()
-    root.problem = null
-    root.view = "day"
-  }
+  onOpenedChanged: if (!root.opened) root.leaveSettings()
 
   // ---------------------------------------------------------------- settings view
   //
@@ -150,7 +158,20 @@ Panel {
   property var problem: null
   readonly property string problemText: Model.problemText(problem, tr)
 
-  onFieldPathsChanged: root.cursor = Math.max(0, Math.min(root.cursor, root.fields.length - 1))
+  // The keys go back to the cursor: a list closed, a number no longer typed.
+  function releaseKeys() {
+    root.editingPath = ""
+    root.choosing = false
+  }
+
+  // The rows are rebuilt when the list of fields changes: a list open or a
+  // number being typed goes with its row, and the keys come back to the
+  // cursor instead of staying with it.
+  onFieldPathsChanged: {
+    root.cursor = Math.max(0, Math.min(root.cursor, root.fields.length - 1))
+    root.releaseKeys()
+    if (root.opened) keyCatcher.forceActiveFocus()
+  }
 
   // A change goes through Model, which refuses an invalid value with its
   // reason; an accepted one is written by the widget, which takes it at
@@ -172,6 +193,18 @@ Panel {
   function stepField(direction) {
     var field = root.fields[root.cursor]
     if (field) root.applyResult(Model.stepSetting(root.config, field.path, direction))
+  }
+
+  function cycleField(path) {
+    root.applyResult(Model.cycleSetting(root.config, path))
+  }
+
+  // A field taken from the keyboard or the mouse, to type in or choose from:
+  // the cursor goes there, and the last refusal is forgotten.
+  function takeField(index) {
+    root.problem = null
+    root.cursorActive = true
+    root.cursor = index
   }
 
   function moveCursor(delta) {
@@ -250,10 +283,7 @@ Panel {
         }
         // A number typed on a number field starts typing it there.
         var row = fieldRepeater.itemAt(root.cursor)
-        if (row && row.field && row.field.kind === "number" && /^[-+0-9.,\u0660-\u0669\u066B\u06F0-\u06F9\u2212]$/.test(t)) {
-          root.cursorActive = true
-          row.startEditing(t)
-        }
+        if (row && row.isNumber && Model.startsNumber(t)) row.startEditing(t)
       }
 
       Column {
@@ -851,16 +881,14 @@ Panel {
                 } else if (row.isList) {
                   listControl.open()
                 } else if (row.isButtons) {
-                  var options = row.field.options
-                  root.setField(row.field.path, options[(options.indexOf(row.field.value) + 1) % options.length])
+                  root.cycleField(row.field.path)
                 }
               }
 
               // Types in the number field, from what is there (selected) or
               // from a first key typed on the field.
               function startEditing(typed) {
-                root.problem = null
-                root.cursor = row.index
+                root.takeField(row.index)
                 numberControl.forceActiveFocus()
                 if (typed !== "") {
                   numberControl.text = typed
@@ -944,9 +972,7 @@ Panel {
                     // focus, which applies what was typed.
                     onActiveFocusChanged: {
                       if (activeFocus && row.field) {
-                        root.problem = null
-                        root.cursorActive = true
-                        root.cursor = row.index
+                        root.takeField(row.index)
                         root.editingPath = row.field.path
                       } else {
                         row.stopEditing(true, false)
@@ -1039,22 +1065,20 @@ Panel {
                   hasCursor: row.hasCursor
                   foreground: root.fg
                   fontFamily: root.fontFamily
-                  // The list sets its own value as it closes: bound to the
-                  // setting again, it follows the file.
+                  // The list sets its own value before it closes: bound to
+                  // the setting again, it follows the file. The choice is
+                  // applied once the list has closed and given the keys
+                  // back, since choosing or leaving Custom rebuilds the rows,
+                  // this one included.
                   onChanged: function(value) {
-                    root.setField(row.field.path, value)
+                    Qt.callLater(root.setField, row.field.path, value)
                     listControl.value = Qt.binding(function() { return row.field ? row.field.value : "" })
                   }
                   onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index) }
                   onPopupOpenChanged: {
                     root.choosing = popupOpen
-                    if (popupOpen) {
-                      root.problem = null
-                      root.cursorActive = true
-                      root.cursor = row.index
-                    } else {
-                      keyCatcher.forceActiveFocus()
-                    }
+                    if (popupOpen) root.takeField(row.index)
+                    else keyCatcher.forceActiveFocus()
                   }
                 }
               }

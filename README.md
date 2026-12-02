@@ -209,8 +209,10 @@ settings.
     `omarchy-shell salat today` follow within seconds, and
     `~/.config/salat/config.json` holds the change. Type `45` as an angle:
     it is refused with an explanation and the file is untouched. Edit the
-    file by hand while the view is open: the view shows the edit. Tab moves
-    to the neighbouring panel.
+    file by hand while the view is open: the view shows the edit. After
+    choosing Custom from the list, and after leaving it, the keys still move
+    the cursor. Hold `l` on a shift: it climbs to 60 without stuttering, and
+    the file ends with 60. Tab moves to the neighbouring panel.
 
 ## Translations
 
@@ -261,7 +263,7 @@ test.
 ```
 manifest.json        plugin declaration (service + bar widget)
 Service.qml          notifications, a single instance per session
-BarWidget.qml        bar text, one copy per monitor
+BarWidget.qml        bar text, one copy per monitor; writes the settings changed in the panel
 Panel.qml            day panel and its settings view
 Language.qml         Omarchy's language, as Model's texts take it
 i18n/                translation catalogs, one per language

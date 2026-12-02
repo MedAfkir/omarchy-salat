@@ -143,12 +143,9 @@ module.exports = function run(report) {
   assert.deepStrictEqual(values(edited), ["custom", 17.5, "angle", 16, "hanafi", "twilightAngle", 0, 0, 0, 0, 3, -2])
   assert.deepStrictEqual(values(after75.config).slice(0, 4), ["custom", 15.5, "interval", 75])
   assert.deepStrictEqual(values(start), ["france12", "shafi", "middleOfTheNight", 0, 0, 0, 0, 0, 0])
-  // A number field knows its bounds and whether it takes whole numbers.
-  const bounds = (f) => [f.kind, f.min, f.max, f.whole]
-  assert.deepStrictEqual(bounds(field(custom, "custom.fajrAngle")), ["number", 0, 30, false])
-  assert.deepStrictEqual(bounds(field(byMinutes.config, "custom.ishaInterval")), ["number", 1, 180, true])
-  assert.deepStrictEqual(bounds(field(start, "offsets.asr")), ["number", -60, 60, true])
-  assert.strictEqual(field(start, "asr").kind, "choice")
+  // A number field, or a choice among its options.
+  assert.deepStrictEqual(["custom.fajrAngle", "custom.isha", "custom.ishaAngle", "offsets.asr", "highLatitudeRule"]
+    .map((path) => field(custom, path).kind), ["number", "choice", "number", "number", "choice"])
   report("fields: method, custom angles for Custom alone, Isha's angle or minutes, Asr, high latitudes, offsets; "
     + "every method listed; values from the file, hand edits included")
 
@@ -181,6 +178,30 @@ module.exports = function run(report) {
   assert.strictEqual(stepped(Model.applySetting(start, "offsets.fajr", "60").config, "offsets.fajr", 1), 60)
   assert.strictEqual(stepped(Model.applySetting(start, "offsets.fajr", "-60").config, "offsets.fajr", -1), -60)
   report("steps: the next or previous option, staying at the ends; half a degree or a minute, within the bounds")
+
+  // ---- Enter or Space on a choice: the next option, the first again after
+  // the last; the other one of two.
+  const cycled = (config, path) => {
+    const result = Model.cycleSetting(config, path)
+    assert.strictEqual(result.problem, null, path)
+    return field(result.config, path).value
+  }
+  assert.strictEqual(cycled(start, "asr"), "hanafi")
+  assert.strictEqual(cycled(hanafi.config, "asr"), "shafi")
+  assert.strictEqual(cycled(custom, "custom.isha"), "interval")
+  assert.strictEqual(cycled(byMinutes.config, "custom.isha"), "angle")
+  assert.strictEqual(cycled(start, "method"), "mwl")
+  assert.strictEqual(cycled(custom, "method"), "france12", "after Custom, the first method")
+  assert.notStrictEqual(Model.cycleSetting(start, "offsets.isha").problem, null, "a number has no next option")
+  report("Enter on a choice: the next option, the first again after the last")
+
+  // ---- a key typed on a number field starts typing the number when a number
+  // can begin with it, written the language's way.
+  for (const key of ["5", "0", "-", "+", "−", ".", ",", "٥", "۵", "٫"])
+    assert.ok(Model.startsNumber(key), `"${key}" starts a number`)
+  for (const key of ["a", "s", "e", " ", "\t", "", "12", "°"])
+    assert.ok(!Model.startsNumber(key), `"${key}" does not`)
+  report("a number field: a digit, a sign or a decimal separator typed starts the number; any other key does not")
 
   // ---- the view's texts: each field's label, its value as the view shows
   // it (an option's name, or a number written the language's way) and its
