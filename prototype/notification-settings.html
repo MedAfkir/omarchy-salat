@@ -164,6 +164,11 @@
   #switcher button { border: 0; background: #ececec; border-radius: 999px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; }
   #switcher .label { min-width: 260px; text-align: center; }
   #toast.show ~ #dev { top: 150px; }
+  body.shot { min-height: 0; }
+  body.shot .bar, body.shot #dev, body.shot #switcher { display: none; }
+  body.shot #stage { justify-content: flex-start; align-items: flex-start; gap: 28px; padding: 20px 24px 24px; }
+  body.shot figure { margin: 0; }
+  body.shot figcaption { font: 600 13px system-ui, sans-serif; color: #c8cbe0; margin: 0 0 8px; }
   @media (max-width: 1000px) {
     #dev { position: static; width: auto; max-width: 560px; margin: 0 auto 110px; }
     #stage { padding-inline-end: 16px; padding-bottom: 24px; }
@@ -620,8 +625,22 @@ document.addEventListener("keydown", (e) => {
 $("#langs").onclick = (e) => { const l = e.target.dataset && e.target.dataset.l; if (l) { S.lang = l; render() } }
 $("#moments").onclick = (e) => { const m = e.target.dataset && e.target.dataset.m; if (m) { S.moment = m; render() } }
 
-render()
-setInterval(() => { if (S.moment === "live" && !document.activeElement.matches("input.num")) render() }, 5000)
+// ?shot=H: one variant with notifications on, then off, without the
+// prototype chrome and with only the sections in question, for screenshots.
+const SHOT = variant(q.get("shot"))
+if (SHOT) {
+  document.body.classList.add("shot")
+  $("#stage").innerHTML = [true, false].map((enabled) => {
+    S.config = Model.applySetting(S.config, "notifications.enabled", enabled).config
+    const ctx = context()
+    return `<figure><figcaption>${enabled ? "Notifications on" : "Notifications off"}</figcaption>`
+      + `<div class="panel" dir="${S.lang === "ar" ? "rtl" : "ltr"}" lang="${S.lang}">`
+      + titleRow(ctx) + SHOT.adjust(ctx) + SHOT.notify(ctx) + `</div></figure>`
+  }).join("")
+} else {
+  render()
+  setInterval(() => { if (S.moment === "live" && !document.activeElement.matches("input.num")) render() }, 5000)
+}
 </script>
 </body>
 </html>
