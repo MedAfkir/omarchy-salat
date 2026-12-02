@@ -147,7 +147,9 @@ Panel {
 
           // The stars as the sky darkens: Model's fixed field, each star at
           // its brightness, all of them at Model's visibility; placed from
-          // the start edge, up from the horizon to the window's top edge.
+          // the start edge, up from the horizon to the window's top edge. A
+          // star that touches the moon's disc is hidden, behind its dark
+          // part as behind its lit one (both in the window's coordinates).
           Item {
             id: stars
             anchors.left: parent.left
@@ -167,6 +169,9 @@ Panel {
                 radius: width / 2
                 x: skyWindow.fromStart(modelData.across * stars.width) - width / 2
                 y: (1 - modelData.up) * stars.height - height / 2
+                visible: !moon.shows
+                  || Math.hypot(x + width / 2 - (moon.x + moon.width / 2),
+                    y + height / 2 - (moon.y + moon.height / 2)) > moon.radius + width / 2
                 color: root.moonColor
                 opacity: modelData.brightness
               }
