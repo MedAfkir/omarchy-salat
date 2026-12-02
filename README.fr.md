@@ -33,12 +33,12 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
 - **Réglages dans le panneau** : l'engrenage en bas du panneau (ou Entrée,
   ou `S`) ouvre sa vue des réglages : la méthode de calcul, des angles
   personnalisés (Fajr, et Icha par son angle ou par un nombre fixe de
-  minutes après le Maghrib), l'école de l'Asr, la règle des hautes latitudes
-  et un décalage en minutes pour chaque horaire ; ce qu'affiche la barre, les
-  noms des prières et l'horloge ; les notifications, et un bouton qui en
-  envoie une d'essai. Un changement se voit aussitôt dans la barre, le
-  panneau et les prochaines notifications ; une valeur hors limites est
-  refusée avec une explication.
+  minutes après le Maghrib), l'école de l'Asr et la règle des hautes
+  latitudes ; un tableau des horaires du jour, chacun avec son décalage en
+  minutes pour suivre votre mosquée ; ce qu'affiche la barre, les noms des
+  prières et l'horloge ; les notifications. Un changement se voit aussitôt
+  dans la barre, le panneau et les prochaines notifications ; une valeur
+  hors limites est refusée avec une explication.
 - **Notifications** : une notification à l'heure de chaque prière, et, si vous
   l'activez, un rappel quelques minutes avant ; vous choisissez les prières
   notifiées, Chourouq compris. Le mode Ne pas déranger est respecté : une
@@ -135,20 +135,36 @@ invalide reprend sa valeur par défaut.
 
 Tous les réglages sauf `location` se changent aussi dans la vue des réglages
 du panneau, qui écrit ce fichier pour vous ; une modification à la main s'y
-affiche. La vue a trois sections : Calcul (avec Ajustements, le décalage de
-chaque horaire), Affichage et Notifications. La dernière se termine par un
-bouton qui envoie une notification d'essai, comme `omarchy-shell salat test` :
-l'annonce de la prochaine prière, dans votre langue, qui dit que c'est un
-essai. Elle part même quand les notifications sont désactivées, mais le mode
-Ne pas déranger la retient quand même.
+affiche. La vue a quatre sections :
+
+- Calcul : la méthode, ses angles, l'école de l'Asr, la règle des hautes
+  latitudes.
+- Prières : un tableau des horaires du jour, Chourouq compris, chacun avec
+  son décalage (− / +, minute par minute) et l'heure qu'il donne, pour voir
+  l'effet d'un décalage là où on le règle.
+- Affichage : ce qu'affiche la barre, les noms des prières et l'horloge.
+- Notifications, leur interrupteur dans l'en-tête de la section.
+  Désactivées, la section le dit et n'affiche rien d'autre. Activées : les
+  horaires notifiés, une pastille chacun ; le rappel, aucun ou 5, 10, 15 ou
+  30 minutes avant chaque prière (un rappel réglé à la main dans le fichier
+  s'affiche en pastille de plus) ; et quand il arrive pour la prochaine
+  prière.
+
+`omarchy-shell salat test` envoie une notification d'essai : l'annonce de la
+prochaine prière, dans votre langue, qui dit que c'est un essai. Elle part
+même quand les notifications sont désactivées, mais le mode Ne pas déranger
+la retient quand même.
 
 Dans la vue des réglages, au clavier : `j`/`k` ou les flèches haut et bas
 passent d'un champ à l'autre, `h`/`l` ou les flèches gauche et droite changent
 la valeur (l'option suivante, un demi-degré, une minute ; vers le côté où
 le bouton d'un interrupteur est activé, il s'active, dans l'autre sens il se
-désactive), Entrée saisit un nombre, ouvre une liste, bascule un
-interrupteur ou appuie sur le bouton (taper un chiffre commence aussi la
-saisie), Échap revient à la journée, et Tab passe au panneau voisin.
+désactive) ou parcourent les pastilles des horaires notifiés, Entrée ou
+Espace saisit un nombre, ouvre une liste, passe à l'option suivante, bascule
+un interrupteur ou la pastille sous le curseur (taper un chiffre commence
+aussi la saisie), Échap revient à la journée, et Tab passe au panneau
+voisin. Dans une langue écrite de droite à gauche, la vue est en miroir, et
+`h`/`l` avec elle : `h` va vers + (à gauche dans ce cas).
 
 | Clé | Valeurs | Par défaut | Rôle |
 |---|---|---|---|
@@ -172,15 +188,15 @@ saisie), Échap revient à la journée, et Tab passe au panneau voisin.
 Prenez celle de votre mosquée. En France, beaucoup de mosquées utilisent
 **Musulmans de France (12°)**, d'autres la **Ligue islamique mondiale
 (18° / 17°)** ou des réglages propres. Si vos horaires diffèrent de quelques
-minutes de ceux de votre mosquée, corrigez-les avec les ajustements de la vue
-des réglages (`offsets` dans le fichier).
+minutes de ceux de votre mosquée, corrigez-les avec les décalages du tableau
+Prières de la vue des réglages (`offsets` dans le fichier).
 
 ## Commandes
 
 ```bash
 omarchy-shell salat next                        # prochaine prière
 omarchy-shell salat today                       # horaires du jour
-omarchy-shell salat test                        # notification d'essai (aussi un bouton dans les réglages)
+omarchy-shell salat test                        # notification d'essai
 omarchy-shell salat reload                      # relire les réglages
 omarchy-shell io.github.medafkir.salat toggle     # ouvrir ou fermer le panneau
 omarchy-shell io.github.medafkir.salat settings   # ouvrir les réglages du panneau
@@ -225,27 +241,35 @@ réglages.
 10. Lancer `omarchy-shell io.github.medafkir.salat settings` : le panneau
     s'ouvre sur ses réglages. Au clavier seul, changer la méthode, choisir
     Personnalisée et saisir des angles, calculer l'Icha en minutes, changer
-    l'école de l'Asr et la règle des hautes latitudes, et décaler un horaire :
-    la barre, la vue du jour (Échap) et `omarchy-shell salat today` suivent en
-    quelques secondes, et `~/.config/salat/config.json` contient le
-    changement. Saisir `45` comme angle : la valeur est refusée avec une
+    l'école de l'Asr et la règle des hautes latitudes, et décaler un horaire
+    du tableau Prières avec `h`/`l`, puis avec − et + à la souris : l'heure
+    de sa ligne bouge aussitôt, en couleur d'accent tant qu'elle est
+    décalée, la barre, la vue du jour (Échap) et `omarchy-shell salat today`
+    suivent en quelques secondes, et `~/.config/salat/config.json` contient
+    le changement. Saisir `45` comme angle : la valeur est refusée avec une
     explication et le fichier n'est pas touché. Modifier le fichier à la main
     pendant que la vue est ouverte : la vue affiche la modification. Après
     avoir choisi Personnalisée dans la liste, puis l'avoir quittée, les
     touches déplacent toujours le curseur. Maintenir `l` sur un décalage : il
     monte jusqu'à 60 sans à-coups, et le fichier finit à 60. Tab passe au
     panneau voisin.
-11. Dans la section Notifications, appuyer sur le bouton d'essai (à la
-    souris, puis avec Entrée) : une notification arrive dans la langue
-    courante et dit que c'est un essai ; en arabe aussi, et avec les noms des
-    prières en arabe, elle nomme la prière en arabe. Activer le Chourouq et
-    régler un rappel de quelques minutes de plus que le temps restant avant
-    la prochaine prière : le rappel arrive en quelques secondes. Désactiver
-    la prochaine prière, puis les notifications : elle n'envoie rien.
-    `~/.config/salat/config.json` contient chaque changement ; y mettre
+11. Dans la section Notifications, les désactiver avec l'interrupteur de
+    l'en-tête de la section (à la souris, puis `j`/`k` jusqu'à lui et
+    Entrée) : la section n'affiche plus que son en-tête et « Les
+    notifications sont désactivées. » ; les réactiver : le reste revient.
+    Parcourir les pastilles avec `h`/`l`, activer celle du Chourouq avec
+    Entrée ou Espace, et choisir un rappel de quelques minutes de plus que le
+    temps restant avant la prochaine prière : la ligne sous les rappels dit
+    quand il arrive, et il arrive en quelques secondes. Mettre
+    `notifications.reminderMinutes` à 20 à la main dans
+    `~/.config/salat/config.json` : 20 s'affiche en pastille de plus.
+    Désactiver la pastille de la prochaine prière, puis les notifications :
+    elle n'envoie rien. Le fichier contient chaque changement ; y mettre
     `includeSunrise` à `false` à la main pendant que la vue est ouverte : son
-    interrupteur se désactive. Avec `h`/`l`, un interrupteur s'active du côté
-    « activé » de son bouton, en arabe aussi.
+    interrupteur se désactive. En français et en arabe, de même, la vue en
+    miroir en arabe, `h`/`l` avec elle. `omarchy-shell salat test` envoie une
+    notification dans la langue courante, qui dit que c'est un essai ; avec
+    les noms des prières en arabe, elle nomme la prière en arabe.
 
 ## Traductions
 
@@ -298,8 +322,7 @@ bornés dans le test.
 ```
 manifest.json        déclaration du plugin (service + widget de barre)
 Service.qml          notifications, une seule instance par session
-BarWidget.qml        texte de la barre, un exemplaire par écran ; écrit les réglages changés dans le panneau,
-                     demande au service la notification d'essai
+BarWidget.qml        texte de la barre, un exemplaire par écran ; écrit les réglages changés dans le panneau
 Panel.qml            panneau de la journée et vue des réglages
 Language.qml         la langue d'Omarchy, sous la forme qu'attendent les textes de Model
 i18n/                catalogues de traduction, un par langue

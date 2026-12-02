@@ -186,8 +186,7 @@ Item {
   //
   //   omarchy-shell salat next     next prayer
   //   omarchy-shell salat today    today's times
-  //   omarchy-shell salat test     sends a test notification (also from the
-  //                                settings view's button)
+  //   omarchy-shell salat test     sends a test notification
   //   omarchy-shell salat reload   re-reads the settings
   ShellIpc {
     target: Model.IPC_TARGET
