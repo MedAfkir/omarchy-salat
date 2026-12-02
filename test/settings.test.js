@@ -204,8 +204,8 @@ module.exports = function run(report) {
   report("a number field: a digit, a sign or a decimal separator typed starts the number; any other key does not")
 
   // ---- the view's texts: each field's label, its value as the view shows
-  // it (an option's name, or a number written the language's way) and its
-  // unit; the sections' titles.
+  // it (an option's name, or a number written the language's way, a shift
+  // with its sign) and its unit; the sections' titles.
   const shown = (config, tr) => Model.calculationFields(config)
     .map((f) => [Model.fieldLabel(f, tr), Model.fieldText(f, tr), Model.fieldUnit(f, tr)])
   assert.deepStrictEqual(shown(after75.config, en), [
@@ -217,12 +217,12 @@ module.exports = function run(report) {
     ["Méthode", "Personnalisée", ""], ["Angle du Fajr", "17,5", "°"], ["Icha", "Angle", ""],
     ["Angle de l'Icha", "16", "°"], ["Asr", "Hanafite", ""], ["Hautes latitudes", "Angle du crépuscule", ""],
     ["Fajr", "0", "min"], ["Chourouq", "0", "min"], ["Dhohr", "0", "min"], ["Asr", "0", "min"],
-    ["Maghrib", "3", "min"], ["Icha", "-2", "min"]])
+    ["Maghrib", "+3", "min"], ["Icha", "-2", "min"]])
   assert.deepStrictEqual(shown(edited, ar), [
     ["الطريقة", "مخصصة", ""], ["زاوية الفجر", "17.5", "°"], ["العشاء", "الزاوية", ""],
     ["زاوية العشاء", "16", "°"], ["العصر", "الحنفي", ""], ["خطوط العرض العليا", "زاوية الشفق", ""],
     ["الفجر", "0", "د"], ["الشروق", "0", "د"], ["الظهر", "0", "د"], ["العصر", "0", "د"],
-    ["المغرب", "3", "د"], ["العشاء", "-2", "د"]])
+    ["المغرب", "+3", "د"], ["العشاء", "-2", "د"]])
   assert.deepStrictEqual(shown(edited, lookup("fa"))[1].slice(1), ["۱۷٫۵", "°"], "Persian digits")
   const choices = (config, path, tr) => {
     const f = field(config, path)
@@ -240,10 +240,38 @@ module.exports = function run(report) {
         for (const option of f.options || [])
           assert.doesNotMatch(Model.optionLabel(f, option, tr), /^(settings|method)\./, `${tr.language} ${f.path} ${option}`)
       }
-  assert.deepStrictEqual(["calculation", "offsets"].map((s) => Model.sectionTitle(s, en)), ["Calculation", "Adjustments"])
-  assert.deepStrictEqual(["calculation", "offsets"].map((s) => Model.sectionTitle(s, fr)), ["Calcul", "Ajustements"])
-  assert.deepStrictEqual(["calculation", "offsets"].map((s) => Model.sectionTitle(s, ar)), ["الحساب", "تعديل المواقيت"])
+  assert.deepStrictEqual(["calculation", "offsets"].map((s) => Model.sectionTitle(s, en)), ["Calculation", "Prayers"])
+  assert.deepStrictEqual(["calculation", "offsets"].map((s) => Model.sectionTitle(s, fr)), ["Calcul", "Prières"])
+  assert.deepStrictEqual(["calculation", "offsets"].map((s) => Model.sectionTitle(s, ar)), ["الحساب", "الصلوات"])
   report("texts: labels, values and units, options, sections; English, French, Arabic, Persian digits")
+
+  // ---- the table of time shifts: a row per time, Sunrise included, with
+  // its time as shifted, so that a shift shows where it is set, and the
+  // shift with its sign; over it, a line on what it is for and the columns'
+  // headings. 30 November 2026 in Paris, as above.
+  const table = (config, tr, location) => {
+    const day = location === null ? null : Model.buildDay(new Date(2026, 10, 30, 12, 0), config, PARIS)
+    return Model.calculationFields(config).filter((f) => f.section === "offsets")
+      .map((f) => [Model.fieldLabel(f, tr), Model.shiftedTime(day, f, tr), Model.fieldText(f, tr)])
+  }
+  assert.deepStrictEqual(table(start, en), [["Fajr", "07:05", "0"], ["Sunrise", "08:21", "0"], ["Dhuhr", "12:39", "0"],
+    ["Asr", "14:37", "0"], ["Maghrib", "16:57", "0"], ["Isha", "18:13", "0"]])
+  assert.deepStrictEqual(table(shifted, fr), [["Fajr", "06:55", "-10"], ["Chourouq", "08:18", "-3"], ["Dhohr", "12:44", "+5"],
+    ["Asr", "15:37", "+60"], ["Maghrib", "15:57", "-60"], ["Icha", "18:20", "+7"]])
+  // − / + and h / l step a minute, and the time follows at once.
+  assert.deepStrictEqual(table(Model.stepSetting(start, "offsets.isha", 1).config, en)[5], ["Isha", "18:14", "+1"])
+  assert.deepStrictEqual(table(Model.stepSetting(start, "offsets.fajr", -1).config, ar)[0], ["الفجر", "07:04", "-1"])
+  const twelve = { ...start, timeFormat: "12h" }
+  assert.deepStrictEqual(table(twelve, Model.reader(en, twelve))[3], ["Asr", "2:37 PM", "0"], "the clock the settings want")
+  assert.deepStrictEqual(table(shifted, lookup("fa"))[2].slice(2), ["+۵"], "Persian digits")
+  assert.deepStrictEqual(table(start, en, null)[0], ["Fajr", "--:--", "0"], "no location, no time")
+  assert.deepStrictEqual(Model.shiftsTable(en), { hint: "Each time, and its shift to match your mosque.",
+    time: "Time", shift: "Shift (min)" })
+  assert.deepStrictEqual(Model.shiftsTable(fr), { hint: "Chaque horaire, et son décalage pour suivre votre mosquée.",
+    time: "Heure", shift: "Décalage (min)" })
+  assert.deepStrictEqual(Model.shiftsTable(ar), { hint: "كل وقت، وتعديله ليوافق مسجدك.", time: "الوقت", shift: "تعديل (د)" })
+  report("the time shifts: a row per time with its shifted time and its signed shift, following a step at once; "
+    + "the hint and the columns; English, French, Arabic")
 
   // ---- a refusal explained: what the field takes
   const why = (config, path, typed, tr) => Model.problemText(Model.applySetting(config, path, typed).problem, tr)
@@ -379,22 +407,90 @@ module.exports = function run(report) {
     assert.strictEqual(refused.problem && refused.problem.path, path, `${path} ${value} refused`)
     assert.deepStrictEqual(due(refused.config, "asr", -600), ["reminder asr 10"], `${path} ${value} changes nothing`)
   }
-  const reminderAfter = (config, direction) => Model.stepSetting(config, "notifications.reminderMinutes", direction).config
-    .notifications.reminderMinutes
-  assert.strictEqual(reminderAfter(located, 1), 1)
-  assert.strictEqual(reminderAfter(located, -1), 0)
-  assert.strictEqual(reminderAfter(notifying(located, "notifications.reminderMinutes", "120"), 1), 120)
   assert.strictEqual(Model.cycleSetting(located, "notifications.enabled").config.notifications.enabled, false)
   assert.strictEqual(Model.cycleSetting(located, "notifications.prayers.sunrise").config.notifications.prayers.sunrise, true)
   assert.strictEqual(Model.stepSetting(located, "notifications.prayers.fajr", -1).config.notifications.prayers.fajr, false)
   report("notifications: on or off, each prayer on or off, Sunrise off by default, a reminder 0 to 120 whole minutes "
     + "before; anything else refused")
 
+  // ---- the reminder in the view: none, 5, 10, 15 or 30 minutes, and one set
+  // by hand in the file among them, in order. A step goes to the next or the
+  // previous, staying at the ends; Enter or Space to the next, none again
+  // after the last.
+  const presets = (config) => Model.settingsFields(config).find((f) => f.path === "notifications.reminderMinutes").options
+  const byHand = { ...located, notifications: { ...located.notifications, reminderMinutes: 20 } }
+  assert.deepStrictEqual(presets(located), [0, 5, 10, 15, 30])
+  assert.deepStrictEqual(presets(byHand), [0, 5, 10, 15, 20, 30])
+  assert.deepStrictEqual(presets(notifying(located, "notifications.reminderMinutes", "120")), [0, 5, 10, 15, 30, 120])
+  const reminderAfter = (config, direction) => {
+    const result = Model.stepSetting(config, "notifications.reminderMinutes", direction)
+    assert.strictEqual(result.problem, null)
+    return result.config.notifications.reminderMinutes
+  }
+  assert.strictEqual(reminderAfter(located, 1), 5)
+  assert.strictEqual(reminderAfter(located, -1), 0, "none stays none")
+  assert.strictEqual(reminderAfter(reminded, 1), 30)
+  assert.strictEqual(reminderAfter(reminded, -1), 10)
+  assert.strictEqual(reminderAfter(byHand, 1), 30)
+  assert.strictEqual(reminderAfter(byHand, -1), 15)
+  assert.strictEqual(reminderAfter(notifying(located, "notifications.reminderMinutes", "30"), 1), 30, "30 stays 30")
+  assert.strictEqual(reminderAfter(notifying(located, "notifications.reminderMinutes", "120"), 1), 120)
+  const cycledReminder = (config) => Model.cycleSetting(config, "notifications.reminderMinutes").config
+    .notifications.reminderMinutes
+  assert.strictEqual(cycledReminder(located), 5)
+  assert.strictEqual(cycledReminder(byHand), 30)
+  assert.strictEqual(cycledReminder(notifying(located, "notifications.reminderMinutes", "30")), 0)
+  // Once left, a reminder set by hand is offered no more.
+  assert.deepStrictEqual(presets(Model.stepSetting(byHand, "notifications.reminderMinutes", 1).config), [0, 5, 10, 15, 30])
+  // A preset chosen comes as its chip's value, a string; like the one set by
+  // hand, it takes effect in the next notifications.
+  assert.deepStrictEqual(due(notifying(located, "notifications.reminderMinutes", "30"), "asr", -600), ["reminder asr 10"])
+  assert.deepStrictEqual(due(byHand, "asr", -1200), ["reminder asr 20"])
+  assert.deepStrictEqual(due(byHand, "asr", -1500), [])
+  report("the reminder: none, 5, 10, 15 or 30 minutes, one set by hand among them; steps staying at the ends, "
+    + "Enter to the next")
+
+  // ---- the line under the reminder: when it comes for the next time that
+  // notifies, and when that time comes; without a reminder, that a single
+  // notification comes, at the time. Paris: Asr 14:37, Maghrib 16:57, and
+  // Fajr 07:07 on 1 December.
+  const preview = (config, tr, hour, minute) => {
+    const day = Model.buildDay(new Date(2026, 10, 30, hour, minute), config, PARIS)
+    return Model.reminderPreview(day, config, Model.reader(tr, config))
+  }
+  assert.strictEqual(preview(reminded, en, 14, 0), "Asr: reminder at 14:22, prayer at 14:37")
+  assert.strictEqual(preview(reminded, fr, 14, 0), "Asr : rappel à 14:22, prière à 14:37")
+  assert.strictEqual(preview(reminded, ar, 14, 0), "العصر: تذكير الساعة 14:22، والصلاة الساعة 14:37")
+  assert.strictEqual(preview(byHand, en, 14, 0), "Asr: reminder at 14:17, prayer at 14:37", "a reminder set by hand")
+  assert.strictEqual(preview(reminded, en, 14, 30), "Asr: reminder at 14:22, prayer at 14:37", "its reminder already sent")
+  assert.strictEqual(preview(notifying(reminded, "notifications.prayers.asr", false), en, 14, 0),
+    "Maghrib: reminder at 16:42, prayer at 16:57", "Asr does not notify")
+  assert.strictEqual(preview(reminded, en, 7, 30), "Dhuhr: reminder at 12:24, prayer at 12:39", "Sunrise does not notify")
+  assert.strictEqual(preview(reminded, en, 20, 0), "Fajr: reminder at 06:52, prayer at 07:07", "after Isha, tomorrow's Fajr")
+  assert.strictEqual(preview({ ...reminded, prayerNames: "arabic", timeFormat: "12h" }, fr, 14, 0),
+    "العصر : rappel à 2:22 PM, prière à 2:37 PM", "the names and the clock as the settings want them")
+  assert.strictEqual(preview(located, en, 14, 0), "No reminder: one notification, at the prayer's time.")
+  assert.strictEqual(preview(located, fr, 14, 0), "Pas de rappel : une seule notification, à l'heure de la prière.")
+  assert.strictEqual(preview(located, ar, 14, 0), "بلا تذكير: إشعار واحد عند وقت الصلاة.")
+  assert.strictEqual(Model.reminderPreview(null, located, en), "No reminder: one notification, at the prayer's time.",
+    "without a location too")
+  // Nothing to say without a location, with no time that notifies, or with
+  // notifications off.
+  assert.strictEqual(Model.reminderPreview(null, reminded, en), "")
+  let unnotified = reminded
+  for (const key of Model.KEYS) unnotified = notifying(unnotified, `notifications.prayers.${key}`, false)
+  assert.strictEqual(preview(unnotified, en, 14, 0), "")
+  assert.strictEqual(preview(notifying(reminded, "notifications.enabled", false), en, 14, 0), "")
+  assert.strictEqual(preview(silent, en, 14, 0), "")
+  report("the reminder's preview: the next time that notifies, its reminder and its time; or a single notification; "
+    + "English, French, Arabic")
+
   // ---- the whole view: the calculation settings, then the display, then
-  // the notifications, ending on the button that sends a test notification;
-  // each with its value as the settings stand, the defaults to start with.
-  const viewed = (config) => Model.settingsFields(config)
-    .map((f) => [f.section, f.path, f.kind].concat(f.kind === "action" ? [] : [f.value]))
+  // the notifications: their switch, the times that notify (one field, a
+  // chip per time) and the reminder; each with its value as the settings
+  // stand, the defaults to start with. With notifications off, their switch
+  // alone. No test button: omarchy-shell salat test sends one.
+  const viewed = (config) => Model.settingsFields(config).map((f) => [f.section, f.path, f.kind, f.value])
   const calculationCount = Model.calculationFields(start).length
   assert.deepStrictEqual(Model.settingsFields(start).slice(0, calculationCount), Model.calculationFields(start))
   assert.deepStrictEqual(Model.settingsFields(custom).slice(0, Model.calculationFields(custom).length),
@@ -406,57 +502,76 @@ module.exports = function run(report) {
     ["display", "prayerNames", "choice", "local"],
     ["display", "timeFormat", "choice", "auto"],
     ["notifications", "notifications.enabled", "switch", true],
-    ["notifications", "notifications.prayers.fajr", "switch", true],
-    ["notifications", "notifications.prayers.sunrise", "switch", false],
-    ["notifications", "notifications.prayers.dhuhr", "switch", true],
-    ["notifications", "notifications.prayers.asr", "switch", true],
-    ["notifications", "notifications.prayers.maghrib", "switch", true],
-    ["notifications", "notifications.prayers.isha", "switch", true],
-    ["notifications", "notifications.reminderMinutes", "number", 0],
-    ["notifications", "notifications.test", "action"]])
+    ["notifications", "notifications.prayers", "switches",
+      { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true }],
+    ["notifications", "notifications.reminderMinutes", "choice", 0]])
+  assert.deepStrictEqual(viewed(silent).slice(calculationCount + 5), [["notifications", "notifications.enabled", "switch", false]],
+    "notifications off: their switch alone")
+  assert.deepStrictEqual(viewed(Model.cycleSetting(silent, "notifications.enabled").config).slice(calculationCount + 5),
+    viewed(located).slice(calculationCount + 5), "on again: the rest back, as it was")
   const setting = (config, path) => Model.settingsFields(config).find((f) => f.path === path)
   assert.deepStrictEqual(setting(start, "display").options, ["both", "time", "countdown"])
   assert.deepStrictEqual(setting(start, "prayerNames").options, ["local", "arabic", "transliteration"])
   assert.deepStrictEqual(setting(start, "timeFormat").options, ["auto", "24h", "12h"])
+  // The chips: the six times, each its own switch.
+  assert.deepStrictEqual(setting(start, "notifications.prayers").options, ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"])
+  const chipsAfter = (result) => {
+    assert.strictEqual(result.problem, null)
+    return setting(result.config, "notifications.prayers").value
+  }
+  assert.deepStrictEqual(chipsAfter(Model.cycleSetting(start, "notifications.prayers.sunrise")),
+    { fajr: true, sunrise: true, dhuhr: true, asr: true, maghrib: true, isha: true })
+  assert.deepStrictEqual(chipsAfter(Model.cycleSetting(start, "notifications.prayers.isha")),
+    { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: false })
+  // The field itself takes no value: its chips do. A step on it, which walks
+  // its chips in the view, changes nothing.
+  assert.strictEqual(Model.applySetting(start, "notifications.prayers", "asr").problem.path, "notifications.prayers")
+  assert.notStrictEqual(Model.cycleSetting(start, "notifications.prayers").problem, null)
+  const walked = Model.stepSetting(start, "notifications.prayers", 1)
+  assert.strictEqual(walked.problem, null)
+  assert.strictEqual(Model.serializeConfig(walked.config), Model.serializeConfig(start))
   // From the file as it was last read, hand edits included, out-of-range
   // minutes brought within the bounds.
   const handEdited = Model.parseConfig(JSON.stringify({
     display: "countdown", includeSunrise: false, nowMinutes: 90, prayerNames: "arabic", timeFormat: "12h",
-    notifications: { enabled: false, reminderMinutes: 500, prayers: { fajr: false, sunrise: true } }
+    notifications: { enabled: true, reminderMinutes: 500, prayers: { fajr: false, sunrise: true } }
   }))
   assert.deepStrictEqual(viewed(handEdited).slice(calculationCount).map((f) => f[3]),
-    ["countdown", false, 60, "arabic", "12h", false, false, true, true, true, true, true, 120, undefined])
+    ["countdown", false, 60, "arabic", "12h", true,
+      { fajr: false, sunrise: true, dhuhr: true, asr: true, maghrib: true, isha: true }, 120])
   assert.strictEqual(setting(Model.parseConfig('{"nowMinutes": -5, "notifications": {"reminderMinutes": -5}}'),
     "nowMinutes").value, 0)
   assert.strictEqual(setting(Model.parseConfig('{"notifications": {"reminderMinutes": -5}}'),
     "notifications.reminderMinutes").value, 0)
-  // The button changes no setting: nothing to apply, nothing to step.
-  assert.strictEqual(Model.applySetting(start, "notifications.test", true).problem.path, "notifications.test")
-  assert.notStrictEqual(Model.cycleSetting(start, "notifications.test").problem, null)
-  assert.strictEqual(Model.serializeConfig(Model.stepSetting(start, "notifications.test", 1).config), Model.serializeConfig(start))
-  report("the whole view: calculation, display, notifications, the test button last; defaults and hand edits, "
-    + "within the bounds")
+  for (const config of [start, silent, handEdited])
+    assert.ok(Model.settingsFields(config).every((f) => f.path !== "notifications.test"), "no test button")
+  report("the whole view: calculation, display, notifications; off, their switch alone; the times that notify as "
+    + "one field of chips; no test button; defaults and hand edits, within the bounds")
 
   // ---- the display's and the notifications' texts: labels, values as the
-  // view shows them (a switch and the button show none: the switch's knob
-  // and the label say it), units, options, sections, refusals.
+  // view shows them (a switch and the chips show none: the knob and the
+  // chips say it), units, options, sections, refusals.
   const shownAfter = (config, tr) => Model.settingsFields(config).slice(calculationCount)
     .map((f) => [Model.fieldLabel(f, tr), Model.fieldText(f, tr), Model.fieldUnit(f, tr)])
   assert.deepStrictEqual(shownAfter(start, en), [
     ["Bar shows", "Time and countdown", ""], ["Count down to Sunrise", "", ""], ["“Now” in the bar", "10", "min"],
     ["Prayer names", "Interface language", ""], ["Time format", "Automatic", ""],
-    ["Send notifications", "", ""], ["Fajr", "", ""], ["Sunrise", "", ""], ["Dhuhr", "", ""], ["Asr", "", ""],
-    ["Maghrib", "", ""], ["Isha", "", ""], ["Reminder before", "0", "min"], ["Send a test notification", "", ""]])
+    ["Send notifications", "", ""], ["Notify for", "", ""], ["Reminder before each prayer", "None", "min"]])
   assert.deepStrictEqual(shownAfter(handEdited, fr), [
     ["La barre affiche", "Le compte à rebours", ""], ["Compte à rebours jusqu'au Chourouq", "", ""],
     ["« Maintenant » dans la barre", "60", "min"], ["Noms des prières", "Arabe", ""], ["Format de l'heure", "12 heures", ""],
-    ["Envoyer des notifications", "", ""], ["Fajr", "", ""], ["Chourouq", "", ""], ["Dhohr", "", ""], ["Asr", "", ""],
-    ["Maghrib", "", ""], ["Icha", "", ""], ["Rappel avant", "120", "min"], ["Envoyer une notification de test", "", ""]])
+    ["Envoyer des notifications", "", ""], ["Prières notifiées", "", ""], ["Rappel avant chaque prière", "120", "min"]])
   assert.deepStrictEqual(shownAfter(handEdited, ar), [
     ["يعرض الشريط", "العد التنازلي", ""], ["العد التنازلي حتى الشروق", "", ""], ["«الآن» في الشريط", "60", "د"],
     ["أسماء الصلوات", "العربية", ""], ["تنسيق الوقت", "12 ساعة", ""],
-    ["إرسال الإشعارات", "", ""], ["الفجر", "", ""], ["الشروق", "", ""], ["الظهر", "", ""], ["العصر", "", ""],
-    ["المغرب", "", ""], ["العشاء", "", ""], ["تذكير قبل", "120", "د"], ["إرسال إشعار تجريبي", "", ""]])
+    ["إرسال الإشعارات", "", ""], ["الصلوات المُنبَّه لها", "", ""], ["تذكير قبل كل صلاة", "120", "د"]])
+  // A chip reads the time's name, in the style the settings choose.
+  const chips = (config, tr) => setting(config, "notifications.prayers").options
+    .map((key) => Model.optionLabel(setting(config, "notifications.prayers"), key, tr))
+  assert.deepStrictEqual(chips(start, en), ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"])
+  assert.deepStrictEqual(chips(start, fr), ["Fajr", "Chourouq", "Dhohr", "Asr", "Maghrib", "Icha"])
+  assert.deepStrictEqual(chips(handEdited, Model.reader(fr, handEdited)),
+    ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"])
   // The prayer names in labels follow the style the settings choose.
   assert.strictEqual(Model.fieldLabel(setting(start, "includeSunrise"), Model.reader(fr, handEdited)),
     "Compte à rebours jusqu'au الشروق")
@@ -467,6 +582,20 @@ module.exports = function run(report) {
   assert.deepStrictEqual(options("display", en), ["Time and countdown", "Time", "Countdown"])
   assert.deepStrictEqual(options("prayerNames", fr), ["Langue de l'interface", "Arabe", "Translittération"])
   assert.deepStrictEqual(options("timeFormat", ar), ["تلقائي", "24 ساعة", "12 ساعة"])
+  const reminders = (tr) => {
+    const f = setting(byHand, "notifications.reminderMinutes")
+    return f.options.map((option) => Model.optionLabel(f, option, tr))
+  }
+  assert.deepStrictEqual(reminders(en), ["None", "5", "10", "15", "20", "30"])
+  assert.deepStrictEqual(reminders(fr), ["Aucun", "5", "10", "15", "20", "30"])
+  assert.deepStrictEqual(reminders(ar), ["بدون", "5", "10", "15", "20", "30"])
+  assert.deepStrictEqual(reminders(lookup("fa")).slice(1, 3), ["۵", "۱۰"], "Persian digits")
+  assert.strictEqual(Model.fieldText(setting(byHand, "notifications.reminderMinutes"), en), "20")
+  // Over its presets, the reminder's label with its unit.
+  const heading = (tr) => Model.fieldHeading(setting(start, "notifications.reminderMinutes"), tr)
+  assert.deepStrictEqual([en, fr, ar].map(heading),
+    ["Reminder before each prayer (min)", "Rappel avant chaque prière (min)", "تذكير قبل كل صلاة (د)"])
+  assert.strictEqual(Model.fieldHeading(setting(start, "notifications.prayers"), fr), "Prières notifiées", "no unit")
   for (const tr of [en, fr, ar])
     for (const f of Model.settingsFields(handEdited)) {
       assert.doesNotMatch(Model.fieldLabel(f, tr), /^(settings|prayer)\./, `${tr.language} ${f.path}`)
@@ -478,15 +607,15 @@ module.exports = function run(report) {
   assert.deepStrictEqual(["display", "notifications"].map((s) => Model.sectionTitle(s, ar)), ["العرض", "الإشعارات"])
   assert.strictEqual(why(start, "nowMinutes", "61", en), "“Now” in the bar: enter a whole number from 0 to 60.")
   assert.strictEqual(why(start, "notifications.reminderMinutes", "121", fr),
-    "Rappel avant : entrez un nombre entier de 0 à 120.")
-  assert.strictEqual(why(start, "notifications.reminderMinutes", "-1", ar), "تذكير قبل: أدخل عددًا صحيحًا من 0 إلى 120.")
+    "Rappel avant chaque prière : entrez un nombre entier de 0 à 120.")
+  assert.strictEqual(why(start, "notifications.reminderMinutes", "-1", ar),
+    "تذكير قبل كل صلاة: أدخل عددًا صحيحًا من 0 إلى 120.")
   assert.strictEqual(why(start, "includeSunrise", "yes", en), "Count down to Sunrise: choose one of the options.")
-  assert.strictEqual(why(start, "notifications.test", true, en), "", "the button refuses nothing worth saying")
   report("display and notifications texts: labels, values, units, options, sections, refusals; English, French, Arabic")
 
-  // ---- the test button's notification: the next time of the day as its
-  // announcement would read, said to be a test, in the language and the
-  // prayer names' style.
+  // ---- the test notification (omarchy-shell salat test): the next time of
+  // the day as its announcement would read, said to be a test, in the
+  // language and the prayer names' style.
   const testAt = (config, tr, hour, minute, location) => {
     const now = new Date(2026, 10, 30, hour, minute)
     const day = Model.buildDay(now, config, location === undefined ? PARIS : location)
@@ -505,7 +634,7 @@ module.exports = function run(report) {
   // Notifications off or the prayer not notified: the test still comes,
   // since it was asked for.
   assert.deepStrictEqual(testAt(silent, en, 14, 0).slice(0, 1), ["Asr · 14:37"])
-  // Without a location, Asr at the moment the button is pressed.
+  // Without a location, Asr at the moment it is asked for.
   assert.deepStrictEqual(testAt(located, en, 14, 0, null), ["Asr · 14:00", "A test: this is how each prayer will be announced.", moon])
   report("the test notification: the next time's announcement, said to be a test; the language and the names' style")
 }

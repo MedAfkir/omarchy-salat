@@ -57,13 +57,6 @@ BarWidget {
     configFile.setText(Model.serializeConfig(next))
   }
 
-  // The settings view's test button. The service sends every notification,
-  // the test one included: it is asked through its IPC target, as from the
-  // command line (omarchy-shell salat test).
-  function sendTestNotification() {
-    Util.execArgv(["omarchy-shell", "-q", Model.IPC_TARGET, "test"])
-  }
-
   onConfigChanged: recompute()
   onLocationChanged: recompute()
 

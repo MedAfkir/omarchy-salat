@@ -8,11 +8,11 @@ import "lib/Model.js" as Model
 // The panel that opens on a click in the bar. Two views on one surface:
 //   the day       the next prayer, the day's six times, the date, the
 //                 location and the calculation method;
-//   the settings  the calculation, display and notification settings,
-//                 changed here and written to the file by the widget, and a
-//                 button that sends a test notification; reached from the
-//                 day view (the gear, Enter or S) and from the widget's IPC
-//                 (settings). Escape goes back to the day.
+//   the settings  the calculation settings, a table of the day's times
+//                 with their shifts, the display and the notifications,
+//                 changed here and written to the file by the widget;
+//                 reached from the day view (the gear, Enter or S) and from
+//                 the widget's IPC (settings). Escape goes back to the day.
 //
 // It has no data of its own: it reads the day computed by the widget that
 // hosts it (hostWidget.day), recomputed every five seconds, and the settings
@@ -102,6 +102,7 @@ Panel {
     root.releaseKeys()
     root.problem = null
     root.cursor = 0
+    root.chip = 0
     root.cursorActive = fromKeyboard === true
     settingsScroll.contentY = 0
     root.view = "settings"
@@ -136,9 +137,19 @@ Panel {
   // Its fields come from Model, for the settings as the widget last read
   // them: an edit of the file by hand shows here. The rows are kept while
   // only values change, and rebuilt when the list itself does (Custom
-  // chosen, Isha timed by minutes).
+  // chosen, Isha timed by minutes, notifications turned on or off).
   readonly property var fields: Model.settingsFields(config)
   readonly property string fieldPaths: fields.map(function(field) { return field.path }).join(" ")
+
+  // The table of the day's times and their shifts: its hint and headings;
+  // its time column, from the start edge, clear of a prayer's name; its − / +
+  // kept off the row's end, inside the cursor's highlight, their heading
+  // with them.
+  readonly property var shiftsTable: Model.shiftsTable(tr)
+  readonly property real shiftTimeColumn: Math.round(settingsColumn.width * 0.4)
+  readonly property real shiftEndMargin: Style.space(4)
+  // A shifted time reads in the theme's accent color.
+  readonly property color shiftedColor: Commons.Color.accent
 
   function fieldAt(path) {
     for (var i = 0; i < root.fields.length; i++)
@@ -147,11 +158,14 @@ Panel {
   }
 
   // The keyboard cursor, on a field: shown once the keyboard moves it or the
-  // mouse points at a field. j and k move it, h and l change the value,
-  // Enter types a number, opens a list, turns a switch over or presses the
-  // button.
+  // mouse points at a field. j and k move it, h and l change the value or
+  // walk a row of chips, Enter types a number, opens a list, turns a switch
+  // over or toggles the chip under the cursor.
   property int cursor: 0
   property bool cursorActive: false
+  // On a row of chips (the times that notify), the chip the cursor stands
+  // on; the first when the cursor comes to the row.
+  property int chip: 0
   // While a number is typed in a field, or a list is open, the keys are
   // theirs.
   property string editingPath: ""
@@ -192,19 +206,24 @@ Panel {
     root.applyResult(Model.applySetting(root.config, path, value))
   }
 
+  // h or l on the cursor's field: its value a step down or up, or, on a row
+  // of chips, the cursor to the next chip, as Omarchy's ButtonGroup walks
+  // its chips.
   function stepField(direction) {
     var field = root.fields[root.cursor]
-    if (field) root.applyResult(Model.stepSetting(root.config, field.path, direction))
+    if (!field) return
+    if (field.kind === "switches")
+      root.chip = Math.max(0, Math.min(field.options.length - 1, root.chip + direction))
+    else
+      root.stepPath(field.path, direction)
+  }
+
+  function stepPath(path, direction) {
+    root.applyResult(Model.stepSetting(root.config, path, direction))
   }
 
   function cycleField(path) {
     root.applyResult(Model.cycleSetting(root.config, path))
-  }
-
-  // The test button: the service sends the notification, as it sends every
-  // other one; the widget asks it to.
-  function sendTest() {
-    if (root.hostWidget) root.hostWidget.sendTestNotification()
   }
 
   // A field taken from the keyboard or the mouse, to type in or choose from:
@@ -222,20 +241,24 @@ Panel {
       if (delta >= 0) return
     }
     root.problem = null
-    root.cursor = Math.max(0, Math.min(root.fields.length - 1, root.cursor + delta))
+    var next = Math.max(0, Math.min(root.fields.length - 1, root.cursor + delta))
+    if (next !== root.cursor) root.chip = 0
+    root.cursor = next
     Qt.callLater(root.revealCursor)
   }
 
-  // The mouse points at a field: the cursor follows, unless a number is
-  // being typed or a list is open.
-  function pointAt(index) {
+  // The mouse points at a field, or at one of its chips: the cursor follows,
+  // unless a number is being typed or a list is open.
+  function pointAt(index, chip) {
     if (root.editingPath !== "" || root.choosing) return
     root.cursorActive = true
     root.cursor = index
+    if (chip !== undefined) root.chip = chip
   }
 
   // Enter or Space on the cursor's field: type a number, open a list, take
-  // the other of two options, turn a switch over, or press the button.
+  // the next option, turn a switch over, or toggle the chip under the
+  // cursor.
   function activateCursor() {
     var row = fieldRepeater.itemAt(root.cursor)
     if (!row || !row.field) return
@@ -867,12 +890,24 @@ Panel {
               readonly property bool hasCursor: root.cursorActive && root.cursor === index
               readonly property bool firstOfSection: field !== null
                 && (index === 0 || !root.fields[index - 1] || root.fields[index - 1].section !== field.section)
-              readonly property bool isNumber: field !== null && field.kind === "number"
+              // A time's shift: a row of the table of times, its time as
+              // shifted and − / + to step it.
+              readonly property bool isShift: field !== null && field.section === "offsets"
+              // The notifications' switch rides their section's header;
+              // with notifications off, a line says so under it.
+              readonly property bool isHeaderSwitch: field !== null && field.path === "notifications.enabled"
+              // The reminder: its presets as chips across the panel, and a
+              // line on when it comes.
+              readonly property bool isPresets: field !== null && field.path === "notifications.reminderMinutes"
+              readonly property bool isNumber: field !== null && field.kind === "number" && !isShift
               // A choice among two options takes buttons, among more a list.
-              readonly property bool isButtons: field !== null && field.kind === "choice" && field.options.length <= 2
-              readonly property bool isList: field !== null && field.kind === "choice" && field.options.length > 2
-              readonly property bool isSwitch: field !== null && field.kind === "switch"
-              readonly property bool isAction: field !== null && field.kind === "action"
+              readonly property bool isButtons: field !== null && field.kind === "choice" && !isPresets
+                && field.options.length <= 2
+              readonly property bool isList: field !== null && field.kind === "choice" && !isPresets
+                && field.options.length > 2
+              readonly property bool isSwitch: field !== null && field.kind === "switch" && !isHeaderSwitch
+              // The times that notify: a chip each, three by two.
+              readonly property bool isChips: field !== null && field.kind === "switches"
               readonly property string label: field ? Model.fieldLabel(field, root.tr) : ""
               readonly property string shownValue: field ? Model.fieldText(field, root.tr) : ""
               readonly property var choices: field && field.kind === "choice"
@@ -884,17 +919,24 @@ Panel {
               width: settingsColumn.width
               spacing: Style.space(6)
 
-              // Enter or Space on the field.
+              // Enter or Space on the field; nothing on a shift, which − and
+              // + step, as h and l do.
               function activate() {
                 if (row.isNumber) {
                   row.startEditing("")
                 } else if (row.isList) {
                   listControl.open()
-                } else if (row.isButtons || row.isSwitch) {
+                } else if (row.isChips) {
+                  row.toggleChip(root.chip)
+                } else if (row.isButtons || row.isPresets || row.isSwitch || row.isHeaderSwitch) {
                   root.cycleField(row.field.path)
-                } else if (row.isAction) {
-                  root.sendTest()
                 }
+              }
+
+              // A time that notifies, or not: the chip's own setting.
+              function toggleChip(chip) {
+                var key = row.field.options[chip]
+                if (key !== undefined) root.cycleField(row.field.path + "." + key)
               }
 
               // Types in the number field, from what is there (selected) or
@@ -936,11 +978,179 @@ Panel {
                 foreground: root.fg
               }
 
-              PanelSectionHeader {
+              // The section's title; the notifications' switch at its
+              // trailing edge, sized to the title as Omarchy sizes a switch
+              // riding a section header (the network panel's "Automatic"),
+              // and centred on its glyphs rather than its box, which keeps
+              // room above them.
+              Item {
+                width: parent.width
+                height: Math.max(sectionTitle.implicitHeight, headerSwitch.visible ? headerSwitch.implicitHeight : 0)
                 visible: row.firstOfSection
-                text: row.field ? Model.sectionTitle(row.field.section, root.tr) : ""
+
+                PanelSectionHeader {
+                  id: sectionTitle
+                  anchors.left: parent.left
+                  anchors.right: headerSwitch.visible ? headerSwitch.left : parent.right
+                  anchors.rightMargin: headerSwitch.visible ? Style.space(8) : 0
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: row.field ? Model.sectionTitle(row.field.section, root.tr) : ""
+                  elide: Text.ElideRight
+                  foreground: root.fg
+                  fontFamily: root.fontFamily
+                }
+
+                ToggleSwitch {
+                  id: headerSwitch
+                  visible: row.isHeaderSwitch
+                  anchors.right: parent.right
+                  anchors.verticalCenter: sectionTitle.verticalCenter
+                  anchors.verticalCenterOffset: Math.round(sectionTitle.topPadding / 2)
+                  trackHeight: Math.round(sectionTitle.font.pixelSize * 1.2)
+                  cursorPad: Style.space(3)
+                  checked: row.isHeaderSwitch && row.field.value === true
+                  hasCursor: row.hasCursor && row.isHeaderSwitch
+                  foreground: root.fg
+                  onToggled: root.cycleField(row.field.path)
+                  onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index) }
+
+                  PanelToolTip {
+                    visible: headerSwitch.containsMouse
+                    text: row.label
+                    fontFamily: root.fontFamily
+                  }
+                }
+              }
+
+              // Notifications off: a line says so, and nothing else shows.
+              Text {
+                width: parent.width
+                visible: row.isHeaderSwitch && row.field.value === false
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                text: root.tr.t("settings.notifications.off")
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+              }
+
+              // Over the table of times: what the shifts are for, and the
+              // columns' headings.
+              Text {
+                width: parent.width
+                visible: row.isShift && row.firstOfSection
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                text: root.shiftsTable.hint
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+              }
+
+              Item {
+                width: parent.width
+                height: timeHeading.implicitHeight
+                visible: row.isShift && row.firstOfSection
+
+                PanelSectionHeader {
+                  id: timeHeading
+                  anchors.left: parent.left
+                  anchors.leftMargin: root.shiftTimeColumn
+                  text: root.shiftsTable.time
+                  foreground: root.fg
+                  fontFamily: root.fontFamily
+                }
+
+                PanelSectionHeader {
+                  anchors.right: parent.right
+                  anchors.rightMargin: root.shiftEndMargin
+                  text: root.shiftsTable.shift
+                  foreground: root.fg
+                  fontFamily: root.fontFamily
+                }
+              }
+
+              // A row of the table: the time's name, its time as shifted, in
+              // the accent color while shifted, and its shift between − and
+              // + at the end. The cursor lights the whole row; h and l step
+              // it as − and + do.
+              CursorSurface {
+                width: parent.width
+                height: shiftStepper.implicitHeight + Style.space(4)
+                visible: row.isShift
+                hasCursor: row.hasCursor && row.isShift
                 foreground: root.fg
-                fontFamily: root.fontFamily
+
+                HoverHandler {
+                  onHoveredChanged: if (hovered) root.pointAt(row.index)
+                }
+
+                Text {
+                  anchors.left: parent.left
+                  anchors.leftMargin: Style.space(8)
+                  anchors.right: shiftTime.left
+                  anchors.rightMargin: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: row.label
+                  color: root.fg
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  elide: Text.ElideRight
+                }
+
+                Text {
+                  id: shiftTime
+                  anchors.left: parent.left
+                  anchors.leftMargin: root.shiftTimeColumn
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: row.isShift ? Model.shiftedTime(root.day, row.field, root.tr) : ""
+                  color: row.isShift && row.field.value !== 0 ? root.shiftedColor : root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                }
+
+                Row {
+                  id: shiftStepper
+                  anchors.right: parent.right
+                  anchors.rightMargin: root.shiftEndMargin
+                  anchors.verticalCenter: parent.verticalCenter
+                  spacing: Style.space(2)
+
+                  Button {
+                    text: "−"
+                    bordered: true
+                    horizontalPadding: Style.space(8)
+                    verticalPadding: Style.space(2)
+                    foreground: root.fg
+                    fontFamily: root.fontFamily
+                    onClicked: root.stepPath(row.field.path, -1)
+                    onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index) }
+                  }
+
+                  Text {
+                    width: Style.space(36)
+                    anchors.verticalCenter: parent.verticalCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    textFormat: Text.PlainText
+                    text: row.shownValue
+                    color: root.fg
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                  }
+
+                  Button {
+                    text: "+"
+                    bordered: true
+                    horizontalPadding: Style.space(8)
+                    verticalPadding: Style.space(2)
+                    foreground: root.fg
+                    fontFamily: root.fontFamily
+                    onClicked: root.stepPath(row.field.path, 1)
+                    onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index) }
+                  }
+                }
               }
 
               // A number: its label at the start, the field and its unit at
@@ -1127,18 +1337,84 @@ Panel {
                 }
               }
 
-              // The button that sends a test notification, across the panel.
-              Button {
+              // Over a row of chips, the times that notify or the reminder's
+              // presets: their label, with the presets' unit.
+              Text {
                 width: parent.width
-                visible: row.isAction
-                text: row.label
-                iconText: "󰂚"
-                bordered: true
-                hasCursor: row.hasCursor
-                foreground: root.fg
-                fontFamily: root.fontFamily
-                onClicked: root.sendTest()
-                onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index) }
+                visible: row.isChips || row.isPresets
+                textFormat: Text.PlainText
+                text: row.isChips || row.isPresets ? Model.fieldHeading(row.field, root.tr) : ""
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+                elide: Text.ElideRight
+              }
+
+              // The times that notify: a chip each, three by two, lit while
+              // the time notifies. h and l walk the chips, Enter or Space
+              // toggles the one under the cursor.
+              Grid {
+                id: chipGrid
+                width: parent.width
+                visible: row.isChips
+                columns: 3
+                columnSpacing: Style.space(6)
+                rowSpacing: Style.space(6)
+
+                Repeater {
+                  // A count, not the keys: the chips stay in place while the
+                  // settings change under them.
+                  model: row.isChips ? row.field.options.length : 0
+
+                  Button {
+                    required property int index
+                    readonly property string key: row.isChips ? row.field.options[index] : ""
+
+                    width: (chipGrid.width - chipGrid.columnSpacing * (chipGrid.columns - 1)) / chipGrid.columns
+                    text: row.isChips ? Model.optionLabel(row.field, key, root.tr) : ""
+                    selected: row.isChips && row.field.value[key] === true
+                    bordered: true
+                    hasCursor: row.hasCursor && root.chip === index
+                    foreground: root.fg
+                    fontFamily: root.fontFamily
+                    fontSize: Style.font.bodySmall
+                    onClicked: row.toggleChip(index)
+                    onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index, index) }
+                  }
+                }
+              }
+
+              // The reminder: its presets as chips (a reminder set by hand in
+              // the file among them), and when it comes for the next time
+              // that notifies.
+              Column {
+                width: parent.width
+                spacing: Style.space(6)
+                visible: row.isPresets
+
+                ButtonGroup {
+                  options: row.isPresets ? row.choices : []
+                  value: row.isPresets ? String(row.field.value) : ""
+                  focusable: false
+                  cursorIndex: row.hasCursor && row.isPresets ? row.field.options.indexOf(row.field.value) : -1
+                  foreground: root.fg
+                  background: "transparent"
+                  fontFamily: root.fontFamily
+                  fontSize: Style.font.bodySmall
+                  onChanged: function(value) { root.setField(row.field.path, value) }
+                  onHovered: function(index, isHovered) { if (isHovered) root.pointAt(row.index) }
+                }
+
+                Text {
+                  width: parent.width
+                  visible: text !== ""
+                  wrapMode: Text.Wrap
+                  textFormat: Text.PlainText
+                  text: row.isPresets ? Model.reminderPreview(root.day, root.config, root.tr) : ""
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.bodySmall
+                }
               }
 
               Text {

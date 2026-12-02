@@ -32,10 +32,10 @@ Swahili, Russian and German.
 - **Settings in the panel**: the gear at the bottom of the panel (or Enter,
   or `S`) opens its settings view: the calculation method, custom angles
   (Fajr, and Isha by its angle or a fixed number of minutes after Maghrib),
-  the Asr school, the high-latitude rule and a shift in minutes for each
-  time; what the bar shows, the prayer names and the clock; the
-  notifications, and a button that sends a test one. A change shows in the
-  bar, the panel and the next notifications at once; a value out of range is
+  the Asr school and the high-latitude rule; a table of the day's times, each
+  with its shift in minutes to match your mosque; what the bar shows, the
+  prayer names and the clock; the notifications. A change shows in the bar,
+  the panel and the next notifications at once; a value out of range is
   refused with an explanation.
 - **Notifications**: a notification when each prayer begins and, if you turn
   it on, a reminder a few minutes before; you choose which prayers notify,
@@ -131,18 +131,33 @@ back to its default.
 
 Every setting but `location` can also be changed in the panel's settings
 view, which writes this file for you; an edit by hand shows in the view. The
-view has three sections: Calculation (with Adjustments, the shift of each
-time), Display and Notifications. The last one ends with a button that sends
-a test notification, as `omarchy-shell salat test` does: the next prayer's
+view has four sections:
+
+- Calculation: the method, its angles, the Asr school, the high-latitude
+  rule.
+- Prayers: a table of the day's times, Sunrise included, each with its shift
+  (− / +, a minute at a time) and the time it gives, so a shift shows where
+  it is set.
+- Display: what the bar shows, the prayer names and the clock.
+- Notifications, their switch in the section's header. Off, the section says
+  so and shows nothing else. On: the times that notify, a chip each; the
+  reminder, none or 5, 10, 15 or 30 minutes before each prayer (a reminder
+  set by hand in the file shows as one more chip); and when it comes for the
+  next prayer.
+
+`omarchy-shell salat test` sends a test notification: the next prayer's
 announcement, in your language, saying it is a test. It is sent even when
 notifications are off, but Do Not Disturb still holds it back.
 
 In the settings view, from the keyboard: `j`/`k` or the up and down arrows
 move between the fields, `h`/`l` or the left and right arrows change the value
 (the next option, half a degree, a minute; toward the switch's knob when on
-turns a switch on, the other way off), Enter types a number, opens a list,
-turns a switch over or presses the button (typing a digit starts the number
-too), Escape goes back to the day, and Tab moves to the neighbouring panel.
+turns a switch on, the other way off) or walk the chips of the times that
+notify, Enter or Space types a number, opens a list, takes the next option,
+turns a switch over or toggles the chip under the cursor (typing a digit
+starts the number too), Escape goes back to the day, and Tab moves to the
+neighbouring panel. In a right-to-left language the view is mirrored, and
+`h`/`l` with it: `h` steps toward + (on the left there).
 
 | Key | Values | Default | Purpose |
 |---|---|---|---|
@@ -166,14 +181,14 @@ too), Escape goes back to the day, and Tab moves to the neighbouring panel.
 Your mosque's. In France, many mosques use **Muslims of France (12°)**,
 others the **Muslim World League (18° / 17°)** or their own settings. If your
 times differ from your mosque's by a few minutes, correct them with the
-adjustments in the settings view (`offsets` in the file).
+shifts in the settings view's Prayers table (`offsets` in the file).
 
 ## Commands
 
 ```bash
 omarchy-shell salat next                        # next prayer
 omarchy-shell salat today                       # today's times
-omarchy-shell salat test                        # test notification (also a button in the settings)
+omarchy-shell salat test                        # test notification
 omarchy-shell salat reload                      # re-read the settings
 omarchy-shell io.github.medafkir.salat toggle     # open or close the panel
 omarchy-shell io.github.medafkir.salat settings   # open the panel's settings
@@ -216,7 +231,9 @@ settings.
 10. Run `omarchy-shell io.github.medafkir.salat settings`: the panel opens on
     its settings. With the keyboard alone, change the method, choose Custom
     and type angles, time Isha by minutes, switch the Asr school and the
-    high-latitude rule, and shift a time: the bar, the day view (Escape) and
+    high-latitude rule, and shift a time in the Prayers table with `h`/`l`,
+    then with − and + at the mouse: the time on its row moves at once, in
+    the accent colour while shifted, and the bar, the day view (Escape) and
     `omarchy-shell salat today` follow within seconds, and
     `~/.config/salat/config.json` holds the change. Type `45` as an angle:
     it is refused with an explanation and the file is untouched. Edit the
@@ -224,16 +241,21 @@ settings.
     choosing Custom from the list, and after leaving it, the keys still move
     the cursor. Hold `l` on a shift: it climbs to 60 without stuttering, and
     the file ends with 60. Tab moves to the neighbouring panel.
-11. In the Notifications section, press the test button (mouse, then Enter):
-    a notification comes in the current language, saying it is a test; in
-    Arabic too, and with the prayer names set to Arabic it names the prayer
-    in Arabic. Turn Sunrise on and set a reminder of a few minutes more than
-    the time left before the next prayer: the reminder comes within seconds.
-    Turn the next prayer off, then notifications altogether: it sends
-    nothing. `~/.config/salat/config.json` holds each change; set
-    `includeSunrise` to `false` there by hand while the view is open: its
-    switch turns off. With `h`/`l`, a switch turns on toward its knob's "on"
-    side, in Arabic too.
+11. In the Notifications section, turn notifications off with the switch in
+    the section's header (the mouse, then `j`/`k` to it and Enter): the
+    section shows its header and "Notifications are off." alone; turn them
+    on: the rest comes back. Walk the chips with `h`/`l`, turn Sunrise's on
+    with Enter or Space, and pick a reminder a few minutes longer than the
+    time left before the next prayer: the line under the reminders says when
+    it comes, and it comes within seconds. Set
+    `notifications.reminderMinutes` to 20 in `~/.config/salat/config.json`
+    by hand: 20 shows as one more chip. Turn the next prayer's chip off, then
+    notifications altogether: it sends nothing. The file holds each change;
+    set `includeSunrise` to `false` there by hand while the view is open: its
+    switch turns off. In French and in Arabic, the same, the view mirrored in
+    Arabic, `h`/`l` with it. `omarchy-shell salat test` sends a notification
+    in the current language, saying it is a test; with the prayer names set
+    to Arabic it names the prayer in Arabic.
 
 ## Translations
 
@@ -284,8 +306,7 @@ test.
 ```
 manifest.json        plugin declaration (service + bar widget)
 Service.qml          notifications, a single instance per session
-BarWidget.qml        bar text, one copy per monitor; writes the settings changed in the panel,
-                     asks the service for the test notification
+BarWidget.qml        bar text, one copy per monitor; writes the settings changed in the panel
 Panel.qml            day panel and its settings view
 Language.qml         Omarchy's language, as Model's texts take it
 i18n/                translation catalogs, one per language
