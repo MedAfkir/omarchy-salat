@@ -4,7 +4,8 @@
   "description": "Test tooling for the Salat plugin for Omarchy (not needed to use it)",
   "license": "MIT",
   "scripts": {
-    "test": "node test/run.js"
+    "test": "node test/run.js",
+    "prototype": "node prototype/serve.js"
   },
   "devDependencies": {
     "adhan": "4.4.6"

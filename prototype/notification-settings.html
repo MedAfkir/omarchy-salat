@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Salat notification settings</title>
+<!--
+  PROTOTYPE, throwaway. Two questions about the settings view (ticket #8):
+    1. With notifications off, the per-prayer switches, the reminder and the
+       test button can still be changed: notifications do not look off.
+       Hide them, dim them, or something else?
+    2. "Adjustments" (a shift per prayer time) reads like the notification
+       reminder (minutes before each prayer). How to tell them apart?
+
+  Variants of the settings view's lower half (A to H), switchable via
+  ?variant=, on a copy of the real view fed by the real lib/Model.js and the
+  i18n catalogs. Only the Adjustments and Notifications sections change.
+  A to E were the first round; F to H combine what the user picked from them.
+
+  Verdict (2026-12-02): H. Notifications off hides everything but the switch,
+  which moves into the section header. The shifts become E's table without
+  its bell column (time, shifted time, −/+). Notifications as in D: prayers
+  as chips, the reminder as presets, with its preview. No test button.
+  Switches, numbers and steppers really change the settings (in memory,
+  through Model.applySetting / cycleSetting / stepSetting), so the bar, the
+  shifted times and the reminder preview follow. The test button shows the
+  notification Model would send.
+
+  Run: npm run prototype, then open the printed URL. Arrow keys cycle variants.
+  Never merged into main: it lives on a throwaway branch.
+-->
+<style>
+  :root {
+    /* Sampled from a screenshot of the real panel (Tokyo Night). */
+    --bg: #1a1b26;
+    --border: #7aa2f7;
+    --fg: #a9b1d6;
+    --accent: #f7768e;
+    --ctl: #7aa2f7;
+    --dim: rgba(169, 177, 214, 0.6);
+    --faint: rgba(169, 177, 214, 0.25);
+    --line: rgba(169, 177, 214, 0.4);
+    --section: #797e98;
+    --mono: "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+    --heading: 16px;
+    --body: 12.5px;
+    --small: 11.5px;
+    --caption: 11px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { min-height: 100vh; background: #13131b; color: var(--fg); font-family: var(--mono); }
+
+  /* ---- Omarchy bar (context only) */
+  .bar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    height: 30px; padding: 0 12px; font-size: 13px;
+    background: linear-gradient(90deg, #2a1b3d, #522a6c 45%, #6c528b);
+  }
+  .bar .clock { grid-column: 2; }
+  .bar .end { grid-column: 3; display: flex; gap: 14px; align-items: center; padding-inline-start: 16px; }
+  .widget { position: relative; white-space: nowrap; }
+  .widget::after { content: ""; position: absolute; inset-inline: 0; bottom: -5px; height: 2px; background: currentColor; }
+
+  /* ---- Stage */
+  #stage { display: flex; justify-content: center; padding: 6px 16px 120px; padding-inline-end: 320px; }
+
+  /* ---- Panel: a copy of the settings view */
+  .panel {
+    width: 332px; padding: 14px 16px; background: var(--bg); border: 2px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px; font-size: var(--body);
+  }
+  .title { display: flex; align-items: center; gap: 6px; font-size: var(--heading); font-weight: 700; }
+  .title .back { color: var(--dim); font-size: 14px; width: 22px; text-align: center; }
+  .sep { height: 1px; background: var(--faint); margin-top: 4px; }
+  .sechead { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: var(--caption); font-weight: 700; color: var(--section); padding-top: 2px; }
+  .hint { font-size: var(--small); color: var(--dim); line-height: 1.4; margin-top: -2px; }
+  .subhead { font-size: var(--small); color: var(--dim); margin-top: 2px; }
+  .frow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+  .frow .lab { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .frow .ctl { display: flex; align-items: center; gap: 6px; flex: none; }
+  .frow[data-toggle] { cursor: pointer; }
+  .unit { color: var(--dim); width: 24px; }
+  .after { color: var(--dim); min-width: 52px; text-align: end; font-variant-numeric: tabular-nums; }
+  .problem { color: var(--accent); font-size: var(--small); }
+  .note { color: var(--dim); font-size: var(--small); font-style: italic; }
+  .preview { color: var(--dim); font-size: var(--small); line-height: 1.4; }
+  .off { opacity: 0.38; pointer-events: none; }
+
+  input.num {
+    width: 64px; height: 28px; text-align: center; font: inherit; color: var(--fg);
+    background: transparent; border: 1px solid var(--line); border-radius: 0;
+  }
+  input.num:focus { outline: none; border-color: var(--ctl); }
+  .dropdown { width: 100%; height: 30px; display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid var(--line); padding: 0 10px; }
+  .dropdown::after { content: "⌄"; color: var(--dim); }
+  .seg { display: flex; }
+  .seg span { padding: 4px 9px; font-size: var(--small); border: 1px solid transparent; cursor: pointer; }
+  .seg span.on { background: rgba(122, 162, 247, 0.18); color: var(--ctl); border-color: rgba(122, 162, 247, 0.6); font-weight: 700; }
+
+  .sw { width: 42px; height: 22px; border: 1px solid var(--line); border-radius: 11px; position: relative; flex: none;
+    background: rgba(169, 177, 214, 0.06); transition: background .12s; }
+  .sw::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 14px; height: 14px; border-radius: 50%;
+    background: #6f7594; transition: inset-inline-start .12s; }
+  .sw.on { background: rgba(122, 162, 247, 0.22); border-color: rgba(122, 162, 247, 0.7); }
+  .sw.on::after { inset-inline-start: 23px; background: var(--ctl); }
+  .sw.small { width: 32px; height: 16px; }
+  .sw.small::after { top: 2px; inset-inline-start: 2px; width: 10px; height: 10px; }
+  .sw.small.on::after { inset-inline-start: 18px; }
+  .sw[data-toggle] { cursor: pointer; }
+
+  .button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; border: 1px solid var(--line);
+    cursor: pointer; margin-top: 2px; }
+  .button:hover { background: rgba(169, 177, 214, 0.08); }
+
+  .stepper { display: flex; align-items: center; border: 1px solid var(--line); height: 26px; }
+  .stepper b { width: 22px; text-align: center; color: var(--dim); cursor: pointer; font-weight: 400; user-select: none; }
+  .stepper b:hover { color: var(--fg); }
+  .stepper span { min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+  .stepper span.moved { color: var(--ctl); font-weight: 700; }
+
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .chips span { border: 1px solid var(--line); padding: 5px 6px; text-align: center; cursor: pointer; font-size: var(--small); }
+  .chips span.on { background: rgba(122, 162, 247, 0.18); color: var(--ctl); border-color: rgba(122, 162, 247, 0.6); font-weight: 700; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .grid2 .cell { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+  table.per { width: 100%; border-collapse: collapse; }
+  table.per th { font-size: var(--caption); color: var(--section); font-weight: 700; text-align: start; padding: 0 0 4px; }
+  table.per th.r, table.per td.r { text-align: end; }
+  table.per td { height: 32px; padding: 0; }
+  table.per td.t { color: var(--dim); font-variant-numeric: tabular-nums; }
+  table.per td.t.moved { color: var(--ctl); }
+  table.per .stepper { display: inline-flex; }
+  table.per .sw { display: inline-block; vertical-align: middle; }
+
+  /* ---- The notification the test button sends (a stand-in for mako) */
+  #toast { position: fixed; top: 44px; right: 16px; width: 330px; padding: 12px 14px; display: none; gap: 12px;
+    background: #1a1b26; border: 2px solid #7aa2f7; color: #c0caf5; font: 13px/1.4 var(--mono); z-index: 20; }
+  #toast.show { display: flex; }
+  #toast .g { font-size: 22px; }
+  #toast .h { font-weight: 700; }
+
+  /* ---- Prototype chrome */
+  #dev {
+    position: fixed; top: 44px; right: 16px; width: 290px; padding: 12px 14px; border-radius: 10px;
+    background: #fbfaf5; color: #222; font: 12.5px/1.45 system-ui, sans-serif; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  #dev h2 { margin: 0 0 6px; font-size: 13px; }
+  #dev .lab { font-weight: 600; margin: 8px 0 4px; }
+  #dev .desc { margin: 0 0 4px; color: #444; }
+  #dev .chipset { display: flex; flex-wrap: wrap; gap: 4px; }
+  #dev .chipset button { font: inherit; font-size: 11.5px; border: 1px solid #ccc; background: #fff; color: #222; border-radius: 999px; padding: 2px 8px; cursor: pointer; }
+  #dev .chipset button.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  #state { font: 11px/1.5 ui-monospace, Consolas, monospace; background: #f3f1e8; border-radius: 6px; padding: 6px 8px; white-space: pre-wrap; margin: 8px 0 0; }
+  #switcher {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px;
+    background: #fff; color: #111; font: 600 13px system-ui, sans-serif; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  }
+  #switcher button { border: 0; background: #ececec; border-radius: 999px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; }
+  #switcher .label { min-width: 260px; text-align: center; }
+  #toast.show ~ #dev { top: 150px; }
+  @media (max-width: 1000px) {
+    #dev { position: static; width: auto; max-width: 560px; margin: 0 auto 110px; }
+    #stage { padding-inline-end: 16px; padding-bottom: 24px; }
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="clock" id="clock"></span>
+    <span class="end"><span class="widget" id="widget"></span></span>
+  </div>
+
+  <main id="stage"></main>
+
+  <div id="toast"></div>
+
+  <aside id="dev">
+    <h2>Prototype · état simulé</h2>
+    <p class="desc" id="vdesc"></p>
+    <div class="lab">Langue d'Omarchy</div>
+    <div class="chipset" id="langs"></div>
+    <div class="lab">Moment de la journée</div>
+    <div class="chipset" id="moments"></div>
+    <pre id="state"></pre>
+  </aside>
+
+  <nav id="switcher">
+    <button id="prev" title="Variante précédente (←)">←</button>
+    <span class="label" id="vlabel"></span>
+    <button id="next" title="Variante suivante (→)">→</button>
+  </nav>
+
+<script type="module">
+// ------------------------------------------------------------ loading the real Model
+
+// Same trick as test/qmljs.js: strip `.pragma library` and `.import`, supply
+// the imports by hand, and expose every top-level function and var.
+async function loadQmlJs(url, cache = new Map()) {
+  if (cache.has(url)) return cache.get(url)
+  const imports = {}
+  const source = (await (await fetch(url)).text())
+    .replace(/^\s*\.pragma\s+library\s*$/m, "")
+    .replace(/^\s*\.import\s+"([^"]+)"\s+as\s+(\w+)\s*$/gm, (line, dependency, name) => {
+      imports[name] = new URL(dependency, new URL(url, location.href)).pathname
+      return ""
+    })
+  const names = Object.keys(imports)
+  const values = []
+  for (const name of names) values.push(await loadQmlJs(imports[name], cache))
+  const exported = [...new Set([...source.matchAll(/^(?:function|var)\s+(\w+)/gm)].map((m) => m[1]))]
+  const mod = new Function(...names, source + "\nreturn {" + exported.join(",") + "}")(...values)
+  cache.set(url, mod)
+  return mod
+}
+
+const json = async (url) => (await fetch(url)).json()
+const Model = await loadQmlJs("/lib/Model.js")
+const [en, fr, ar] = await Promise.all([json("/i18n/en.json"), json("/i18n/fr.json"), json("/i18n/ar.json")])
+const catalogs = { en, fr, ar }
+const arabicCatalog = Model.catalogLookup(JSON.stringify(ar))
+
+// ------------------------------------------------------------ translation lookup (as test/translations.js)
+
+const REGISTRY = { en: { decimal: "." }, fr: { decimal: "," }, ar: { decimal: "." } }
+const CLOCKS = {
+  en: { pattern: "h:mm AP", am: "AM", pm: "PM" },
+  fr: { pattern: "HH:mm", am: "AM", pm: "PM" },
+  ar: { pattern: "h:mm AP", am: "ص", pm: "م" }
+}
+
+function pluralCategory(code, count) {
+  const n = Math.abs(Math.trunc(Number(count) || 0))
+  const n100 = n % 100
+  if (code === "fr") return n <= 1 ? "one" : "other"
+  if (code === "ar") {
+    if (n <= 2) return ["zero", "one", "two"][n]
+    return n100 >= 3 && n100 <= 10 ? "few" : n100 >= 11 && n100 <= 99 ? "many" : "other"
+  }
+  return n === 1 ? "one" : "other"
+}
+
+function makeTr(lang) {
+  const layers = lang === "en" ? [[catalogs.en, "en"]] : [[catalogs[lang], lang], [catalogs.en, "en"]]
+  const pick = (entry, code, count) => {
+    if (typeof entry === "string") return entry
+    if (!entry || typeof entry !== "object") return undefined
+    return entry[pluralCategory(code, count)] || entry.other
+  }
+  return {
+    t(key) {
+      for (const [c] of layers) { let v = c[key]; if (v && typeof v === "object") v = v.other; if (v) return v }
+      return key
+    },
+    tn(key, count) {
+      for (const [c, code] of layers) { const v = pick(c[key], code, count); if (v) return v }
+      return key
+    },
+    number(value, decimals) {
+      let text = decimals === undefined ? String(Number(value)) : Number(value).toFixed(decimals)
+      if (REGISTRY[lang].decimal !== ".") text = text.replace(".", REGISTRY[lang].decimal)
+      return text
+    },
+    arabic: arabicCatalog,
+    clock: CLOCKS[lang]
+  }
+}
+
+// Texts the variants need and the catalogs do not have.
+const P = {
+  en: {
+    shifts: "Time shifts",
+    shiftsHint: "Moves each calculated time, to match your mosque.",
+    reminderHint: "An extra notification before each prayer that notifies; the times do not move.",
+    off: "Notifications are off.",
+    notifyFor: "Notify for",
+    reminderBefore: "Reminder before each prayer",
+    reminderPreview: "%1: reminder at %2, prayer at %3",
+    noReminder: "No reminder: one notification, at the prayer's time.",
+    none: "None",
+    perPrayer: "Prayers",
+    perPrayerHint: "Each time, its shift for your mosque, and whether it notifies.",
+    tableHint: "Each time, and its shift to match your mosque.",
+    colTime: "Time", colShift: "Shift", colNotify: "Notify"
+  },
+  fr: {
+    shifts: "Décalage des horaires",
+    shiftsHint: "Déplace chaque horaire calculé, pour suivre votre mosquée.",
+    reminderHint: "Une notification de plus avant chaque prière notifiée ; les horaires ne bougent pas.",
+    off: "Les notifications sont désactivées.",
+    notifyFor: "Prières notifiées",
+    reminderBefore: "Rappel avant chaque prière",
+    reminderPreview: "%1 : rappel à %2, prière à %3",
+    noReminder: "Pas de rappel : une seule notification, à l'heure de la prière.",
+    none: "Aucun",
+    perPrayer: "Prières",
+    perPrayerHint: "Chaque horaire, son décalage pour suivre votre mosquée, et s'il est notifié.",
+    tableHint: "Chaque horaire, et son décalage pour suivre votre mosquée.",
+    colTime: "Heure", colShift: "Décalage", colNotify: "Notifier"
+  },
+  ar: {
+    shifts: "تعديل المواقيت",
+    shiftsHint: "يُزيح كل وقت محسوب ليوافق مسجدك.",
+    reminderHint: "إشعار إضافي قبل كل صلاة مُفعّلة؛ لا تتغير المواقيت.",
+    off: "الإشعارات معطّلة.",
+    notifyFor: "الصلوات المُنبَّه لها",
+    reminderBefore: "تذكير قبل كل صلاة",
+    reminderPreview: "%1: تذكير الساعة %2، والصلاة الساعة %3",
+    noReminder: "بلا تذكير: إشعار واحد عند وقت الصلاة.",
+    none: "بدون",
+    perPrayer: "الصلوات",
+    perPrayerHint: "كل وقت، وتعديله ليوافق مسجدك، وهل يُرسَل إشعاره.",
+    tableHint: "كل وقت، وتعديله ليوافق مسجدك.",
+    colTime: "الوقت", colShift: "تعديل", colNotify: "إشعار"
+  }
+}
+
+// ------------------------------------------------------------ state
+
+const LOCATION = Model.effectiveLocation(Model.defaults(), { name: "Paris", latitude: 48.8566, longitude: 2.3522 })
+const q = new URLSearchParams(location.search)
+const S = {
+  variant: "A",
+  lang: ["en", "fr", "ar"].includes(q.get("lang")) ? q.get("lang") : "fr",
+  moment: ["live", "before-asr", "after-fajr"].includes(q.get("m")) ? q.get("m") : "before-asr",
+  config: Model.applySetting(Model.applySetting(Model.defaults(), "notifications.reminderMinutes", 10).config,
+    "offsets.isha", 5).config,
+  problem: null
+}
+if (q.get("notif") === "off") S.config = Model.applySetting(S.config, "notifications.enabled", false).config
+
+const MOMENTS = [
+  { key: "before-asr", label: "14:00, avant Asr", minutes: 14 * 60 },
+  { key: "after-fajr", label: "07:30, après Fajr", minutes: 7 * 60 + 30 },
+  { key: "live", label: "Heure réelle" }
+]
+
+function nowDate() {
+  const m = MOMENTS.find((x) => x.key === S.moment)
+  if (!m.minutes) return new Date()
+  const d = new Date()
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m.minutes / 60), m.minutes % 60)
+}
+
+// ------------------------------------------------------------ helpers
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+const fill = Model.fill
+const BELL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`
+
+function field(ctx, path) {
+  return Model.settingsFields(ctx.config).find((f) => f.path === path)
+}
+const lbl = (ctx, path) => Model.fieldLabel(field(ctx, path), ctx.tr)
+const value = (ctx, path) => field(ctx, path).value
+const sectionTitle = (ctx, section) => Model.sectionTitle(section, ctx.tr)
+const signed = (ctx, n) => (n > 0 ? "+" : "") + ctx.tr.number(n)
+
+function problemFor(ctx, path) {
+  return S.problem && S.problem.path === path ? `<div class="problem">${esc(Model.problemText(S.problem, ctx.tr))}</div>` : ""
+}
+
+function sechead(title, trailing = "") {
+  return `<div class="sep"></div><div class="sechead"><span>${esc(title)}</span>${trailing}</div>`
+}
+
+function sw(ctx, path, small = false) {
+  return `<span class="sw${small ? " small" : ""}${value(ctx, path) ? " on" : ""}" data-toggle="${path}"></span>`
+}
+
+function switchRow(ctx, path, label = lbl(ctx, path)) {
+  return `<div class="frow" data-toggle="${path}"><span class="lab">${esc(label)}</span><span class="ctl">${sw(ctx, path)}</span></div>`
+}
+
+function numberRow(ctx, path, label = lbl(ctx, path), after = "") {
+  const f = field(ctx, path)
+  return `<div class="frow"><span class="lab">${esc(label)}</span><span class="ctl">
+      <input class="num" data-path="${path}" value="${esc(Model.fieldText(f, ctx.tr))}">
+      <span class="unit">${esc(Model.fieldUnit(f, ctx.tr))}</span>${after}</span></div>${problemFor(ctx, path)}`
+}
+
+function dropdownRow(ctx, path) {
+  const f = field(ctx, path)
+  return `<div class="lab">${esc(lbl(ctx, path))}</div><div class="dropdown">${esc(Model.fieldText(f, ctx.tr))}</div>`
+}
+
+function buttonsRow(ctx, path) {
+  const f = field(ctx, path)
+  const opts = f.options.map((o) => `<span data-set="${path}" data-value="${o}" class="${o === f.value ? "on" : ""}">${esc(Model.optionLabel(f, o, ctx.tr))}</span>`).join("")
+  return `<div class="frow"><span class="lab">${esc(lbl(ctx, path))}</span><span class="ctl seg">${opts}</span></div>`
+}
+
+function testButton(ctx) {
+  if (ctx.noTest) return ""
+  return `<div class="button" data-test="1">${BELL}<span>${esc(lbl(ctx, "notifications.test"))}</span></div>`
+}
+
+function stepper(ctx, path) {
+  const n = value(ctx, path)
+  return `<span class="stepper"><b data-step="${path}" data-dir="-1">−</b><span class="${n ? "moved" : ""}">${esc(signed(ctx, n))}</span><b data-step="${path}" data-dir="1">+</b></span>`
+}
+
+const shiftedTime = (ctx, key) => Model.formatTime(ctx.day.rows.find((r) => r.key === key).date, ctx.tr)
+
+// The next prayer that notifies, its reminder and its time, said in one line.
+function reminderPreview(ctx) {
+  const n = ctx.config.notifications
+  if (n.reminderMinutes === 0) return `<div class="preview">${esc(ctx.p.noReminder)}</div>`
+  const next = ctx.day.schedule.find((e) => e.date.getTime() > ctx.now.getTime() && n.prayers[e.key])
+  if (!next) return ""
+  const at = new Date(next.date.getTime() - n.reminderMinutes * 60000)
+  return `<div class="preview">${esc(fill(ctx.p.reminderPreview,
+    [Model.label(next.key, ctx.tr), Model.formatTime(at, ctx.tr), Model.formatTime(next.date, ctx.tr)]))}</div>`
+}
+
+// ------------------------------------------------------------ the sections every variant shares
+
+function titleRow(ctx) {
+  return `<div class="title"><span class="back">${ctx.lang === "ar" ? "›" : "‹"}</span><span>${esc(ctx.tr.t("settings.title"))}</span></div>`
+}
+
+function calculation(ctx) {
+  return sechead(sectionTitle(ctx, "calculation")) + dropdownRow(ctx, "method") + buttonsRow(ctx, "asr") + dropdownRow(ctx, "highLatitudeRule")
+}
+
+function display(ctx) {
+  return sechead(sectionTitle(ctx, "display")) + dropdownRow(ctx, "display") + switchRow(ctx, "includeSunrise")
+    + numberRow(ctx, "nowMinutes") + dropdownRow(ctx, "prayerNames") + dropdownRow(ctx, "timeFormat")
+}
+
+const offsetPaths = Model.KEYS.map((k) => "offsets." + k)
+const prayerPaths = Model.KEYS.map((k) => "notifications.prayers." + k)
+const on = (ctx) => ctx.config.notifications.enabled
+
+// ------------------------------------------------------------ variants
+
+const VARIANTS = [
+  {
+    key: "A", name: "Telle que fusionnée",
+    desc: "Ce que #8 a livré : « Ajustements » tel quel, et chaque ligne de notification reste modifiable quand les notifications sont coupées.",
+    adjust: (ctx) => sechead(sectionTitle(ctx, "offsets")) + offsetPaths.map((p) => numberRow(ctx, p)).join(""),
+    notify: (ctx) => sechead(sectionTitle(ctx, "notifications")) + switchRow(ctx, "notifications.enabled")
+      + prayerPaths.map((p) => switchRow(ctx, p)).join("") + numberRow(ctx, "notifications.reminderMinutes") + testButton(ctx)
+  },
+  {
+    key: "B", name: "Masquer, avec aperçus",
+    desc: "Coupées : la section se réduit à l'interrupteur. « Décalage des horaires » montre l'heure obtenue à chaque ligne ; le rappel dit quand il arrivera pour la prochaine prière.",
+    adjust: (ctx) => sechead(ctx.p.shifts) + `<div class="hint">${esc(ctx.p.shiftsHint)}</div>`
+      + Model.KEYS.map((k) => numberRow(ctx, "offsets." + k, undefined, `<span class="after">→ ${esc(shiftedTime(ctx, k))}</span>`)).join(""),
+    notify: (ctx) => sechead(sectionTitle(ctx, "notifications")) + switchRow(ctx, "notifications.enabled")
+      + (on(ctx)
+        ? `<div class="subhead">${esc(ctx.p.notifyFor)}</div>` + prayerPaths.map((p) => switchRow(ctx, p)).join("")
+          + numberRow(ctx, "notifications.reminderMinutes", ctx.p.reminderBefore) + reminderPreview(ctx) + testButton(ctx)
+        : "")
+  },
+  {
+    key: "C", name: "Griser, avec explications",
+    desc: "Coupées : les lignes restent en place, grisées et inertes, sous une phrase qui le dit. Chaque section explique en une ligne ce qu'elle fait.",
+    adjust: (ctx) => sechead(ctx.p.shifts) + `<div class="hint">${esc(ctx.p.shiftsHint)}</div>`
+      + offsetPaths.map((p) => numberRow(ctx, p)).join(""),
+    notify: (ctx) => sechead(sectionTitle(ctx, "notifications")) + switchRow(ctx, "notifications.enabled")
+      + (on(ctx) ? "" : `<div class="note">${esc(ctx.p.off)}</div>`)
+      + `<div class="${on(ctx) ? "" : "off"}">`
+      + prayerPaths.map((p) => switchRow(ctx, p)).join("")
+      + numberRow(ctx, "notifications.reminderMinutes", ctx.p.reminderBefore)
+      + `<div class="hint">${esc(ctx.p.reminderHint)}</div>` + testButton(ctx) + `</div>`
+  },
+  {
+    key: "D", name: "Interrupteur dans le titre",
+    desc: "L'interrupteur est dans le titre de la section, comme dans les panneaux Bluetooth et Wi-Fi d'Omarchy ; coupées, une ligne remplace tout. Prières en pastilles, rappel en durées toutes faites, décalages en − / +.",
+    adjust: (ctx) => sechead(ctx.p.shifts) + `<div class="hint">${esc(ctx.p.shiftsHint)}</div>`
+      + `<div class="grid2">` + Model.KEYS.map((k) => `<div class="cell"><span>${esc(Model.label(k, ctx.tr))}</span>${stepper(ctx, "offsets." + k)}</div>`).join("") + `</div>`,
+    notify: (ctx) => {
+      const head = sechead(sectionTitle(ctx, "notifications"), sw(ctx, "notifications.enabled", true))
+      if (!on(ctx)) return head + `<div class="note">${esc(ctx.p.off)}</div>`
+      const chips = Model.KEYS.map((k) => `<span data-toggle="notifications.prayers.${k}" class="${value(ctx, "notifications.prayers." + k) ? "on" : ""}">${esc(Model.label(k, ctx.tr))}</span>`).join("")
+      const minutes = value(ctx, "notifications.reminderMinutes")
+      const presets = [0, 5, 10, 15, 30].concat([0, 5, 10, 15, 30].includes(minutes) ? [] : [minutes]).sort((a, b) => a - b)
+      const seg = presets.map((m) => `<span data-set="notifications.reminderMinutes" data-value="${m}" class="${m === minutes ? "on" : ""}">${esc(m === 0 ? ctx.p.none : ctx.tr.number(m))}</span>`).join("")
+      return head + `<div class="subhead">${esc(ctx.p.notifyFor)}</div><div class="chips">${chips}</div>`
+        + `<div class="subhead">${esc(ctx.p.reminderBefore)} (${esc(ctx.tr.t("settings.unit.minutes"))})</div><div class="seg">${seg}</div>`
+        + reminderPreview(ctx) + testButton(ctx)
+    }
+  },
+  {
+    key: "E", name: "Un tableau par prière",
+    desc: "Décalages et prières notifiées fusionnent : une ligne par horaire avec son heure, son décalage, sa cloche. La section Notifications garde l'interrupteur, le rappel et le test ; coupées, la colonne des cloches et le reste disparaissent.",
+    adjust: (ctx) => {
+      const bells = on(ctx) && !ctx.noBells
+      const rows = Model.KEYS.map((k) => {
+        const moved = value(ctx, "offsets." + k) !== 0
+        return `<tr><td>${esc(Model.label(k, ctx.tr))}</td><td class="t${moved ? " moved" : ""}">${esc(shiftedTime(ctx, k))}</td>`
+          + `<td class="r">${stepper(ctx, "offsets." + k)}</td>`
+          + (bells ? `<td class="r">${sw(ctx, "notifications.prayers." + k, true)}</td>` : "") + `</tr>`
+      }).join("")
+      return sechead(ctx.p.perPrayer) + `<div class="hint">${esc(ctx.noBells ? ctx.p.tableHint : ctx.p.perPrayerHint)}</div>`
+        + `<table class="per"><tr><th></th><th>${esc(ctx.p.colTime)}</th><th class="r">${esc(ctx.p.colShift)} (${esc(ctx.tr.t("settings.unit.minutes"))})</th>`
+        + (bells ? `<th class="r">${esc(ctx.p.colNotify)}</th>` : "") + `</tr>${rows}</table>`
+    },
+    notify: (ctx) => sechead(sectionTitle(ctx, "notifications")) + switchRow(ctx, "notifications.enabled")
+      + (on(ctx)
+        ? numberRow(ctx, "notifications.reminderMinutes", ctx.p.reminderBefore) + reminderPreview(ctx) + testButton(ctx)
+        : `<div class="note">${esc(ctx.p.off)}</div>`)
+  },
+  {
+    key: "F", name: "D, décalages en colonne",
+    desc: "Les notifications de D. Les décalages de B, une ligne par horaire avec − / + et l'heure obtenue : les noms longs d'autres langues tiennent, et h / l garde un seul sens (changer la valeur).",
+    adjust: (ctx) => sechead(ctx.p.shifts) + `<div class="hint">${esc(ctx.p.shiftsHint)}</div>`
+      + Model.KEYS.map((k) => {
+        const moved = value(ctx, "offsets." + k) !== 0
+        return `<div class="frow"><span class="lab">${esc(Model.label(k, ctx.tr))}</span><span class="ctl">${stepper(ctx, "offsets." + k)}`
+          + `<span class="after"${moved ? ' style="color: var(--ctl)"' : ""}>→ ${esc(shiftedTime(ctx, k))}</span></span></div>`
+      }).join(""),
+    notify: (ctx) => VARIANTS.find((v) => v.key === "D").notify(ctx)
+  },
+  {
+    key: "G", name: "Tableau de E + notifications de B",
+    desc: "Retenu : coupées, on masque ; le tableau de E sans cloches (heure, décalage) ; plus de bouton de test. Notifications de B : l'interrupteur, une ligne par prière, le rappel en minutes avec son aperçu.",
+    adjust: (ctx) => variant("E").adjust({ ...ctx, noBells: true }),
+    notify: (ctx) => variant("B").notify({ ...ctx, noTest: true })
+  },
+  {
+    key: "H", name: "Tableau de E + notifications de D",
+    desc: "Retenu : coupées, on masque ; le tableau de E sans cloches (heure, décalage) ; plus de bouton de test. Notifications de D : l'interrupteur dans le titre, les prières en pastilles, le rappel en durées toutes faites avec son aperçu.",
+    adjust: (ctx) => variant("E").adjust({ ...ctx, noBells: true }),
+    notify: (ctx) => variant("D").notify({ ...ctx, noTest: true })
+  }
+]
+function variant(key) { return VARIANTS.find((v) => v.key === key) }
+const KEYS = VARIANTS.map((v) => v.key)
+S.variant = KEYS.includes(q.get("variant")) ? q.get("variant") : "A"
+
+// ------------------------------------------------------------ render
+
+function context() {
+  const now = nowDate()
+  const tr = Model.reader(makeTr(S.lang), S.config)
+  return { now, tr, lang: S.lang, p: P[S.lang], config: S.config, day: Model.buildDay(now, S.config, LOCATION) }
+}
+
+function render() {
+  const ctx = context()
+  const v = VARIANTS.find((x) => x.key === S.variant)
+  const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.path : null
+
+  $("#clock").textContent = Model.formatTime(ctx.now, ctx.tr)
+  $("#widget").textContent = Model.barText(ctx.day, ctx.config, ctx.tr)
+  $("#stage").innerHTML = `<div class="panel" dir="${S.lang === "ar" ? "rtl" : "ltr"}" lang="${S.lang}">`
+    + titleRow(ctx) + calculation(ctx) + v.adjust(ctx) + display(ctx) + v.notify(ctx) + `</div>`
+  if (active) { const el = document.querySelector(`input[data-path="${active}"]`); if (el) el.focus() }
+
+  $("#vlabel").textContent = `${v.key} (${v.name})  ·  ${KEYS.indexOf(v.key) + 1}/${KEYS.length}`
+  $("#vdesc").textContent = v.desc
+  $("#langs").innerHTML = ["fr", "en", "ar"].map((l) => `<button data-l="${l}" class="${l === S.lang ? "on" : ""}">${l}</button>`).join("")
+  $("#moments").innerHTML = MOMENTS.map((m) => `<button data-m="${m.key}" class="${m.key === S.moment ? "on" : ""}">${esc(m.label)}</button>`).join("")
+  const n = S.config.notifications
+  $("#state").textContent = [
+    `notifications.enabled  ${n.enabled}`,
+    `prayers notified       ${Model.KEYS.filter((k) => n.prayers[k]).join(" ") || "none"}`,
+    `reminderMinutes        ${n.reminderMinutes}`,
+    `offsets                ${Model.KEYS.map((k) => `${k} ${S.config.offsets[k]}`).join(", ")}`,
+    `bar                    ${Model.barText(ctx.day, ctx.config, ctx.tr)}`
+  ].join("\n")
+  history.replaceState(null, "", "?" + new URLSearchParams({ variant: S.variant, lang: S.lang, m: S.moment }))
+}
+
+function $(s) { return document.querySelector(s) }
+
+function apply(result) {
+  S.problem = result.problem
+  if (!result.problem) S.config = result.config
+  render()
+}
+
+function cycle(step) {
+  const i = KEYS.indexOf(S.variant)
+  S.variant = KEYS[(i + step + KEYS.length) % KEYS.length]
+  S.problem = null
+  render()
+}
+
+let toastTimer = null
+function showTest() {
+  const ctx = context()
+  const alert = Model.testAlert(ctx.day, ctx.now)
+  const m = Model.notificationText(alert, ctx.tr)
+  const toast = $("#toast")
+  toast.innerHTML = `<span class="g">${alert.entry.key === "sunrise" ? "☀" : "☾"}</span><div dir="auto"><div class="h">${esc(m.headline)}</div><div>${esc(m.body)}</div></div>`
+  toast.classList.add("show")
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 5000)
+}
+
+$("#stage").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-toggle], [data-step], [data-set], [data-test]")
+  if (!t) return
+  if (t.dataset.toggle) apply(Model.cycleSetting(S.config, t.dataset.toggle))
+  else if (t.dataset.step) apply(Model.stepSetting(S.config, t.dataset.step, Number(t.dataset.dir)))
+  else if (t.dataset.set) apply(Model.applySetting(S.config, t.dataset.set, t.dataset.value === "true" ? true : isNaN(Number(t.dataset.value)) ? t.dataset.value : Number(t.dataset.value)))
+  else if (t.dataset.test) showTest()
+})
+$("#stage").addEventListener("change", (e) => {
+  if (e.target.matches("input.num")) apply(Model.applySetting(S.config, e.target.dataset.path, e.target.value))
+})
+$("#stage").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.matches("input.num")) e.target.blur()
+})
+$("#prev").onclick = () => cycle(-1)
+$("#next").onclick = () => cycle(1)
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("input, textarea, [contenteditable]")) return
+  if (e.key === "ArrowLeft") cycle(-1)
+  if (e.key === "ArrowRight") cycle(1)
+})
+$("#langs").onclick = (e) => { const l = e.target.dataset && e.target.dataset.l; if (l) { S.lang = l; render() } }
+$("#moments").onclick = (e) => { const m = e.target.dataset && e.target.dataset.m; if (m) { S.moment = m; render() } }
+
+render()
+setInterval(() => { if (S.moment === "live" && !document.activeElement.matches("input.num")) render() }, 5000)
+</script>
+</body>
+</html>
