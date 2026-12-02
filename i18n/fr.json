@@ -5,6 +5,7 @@
   "prayer.asr": "Asr",
   "prayer.maghrib": "Maghrib",
   "prayer.isha": "Icha",
+  "prayer.jumua": "Joumou'a",
 
   "prayer.fajr.short": "Faj",
   "prayer.sunrise.short": "Cho",
@@ -12,6 +13,7 @@
   "prayer.asr.short": "Asr",
   "prayer.maghrib.short": "Mag",
   "prayer.isha.short": "Ich",
+  "prayer.jumua.short": "Jou",
 
   "countdown.short.minutes": "%1 min",
   "countdown.short.hours": "%1h%2",

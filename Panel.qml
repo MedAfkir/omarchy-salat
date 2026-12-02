@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Shapes
-import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -30,20 +29,10 @@ Panel {
   readonly property var config: hostWidget ? hostWidget.config : Model.defaults()
   readonly property real nowMs: day ? day.now.getTime() : Date.now()
 
+  // Omarchy's language, with the prayer names and the times as the settings
+  // want them.
   readonly property Language language: Language {}
-  readonly property var tr: language.lookup
-
-  // The Arabic catalog whatever the language: the rows show the Arabic names
-  // beside the interface's. Read with Quickshell's FileView rather than
-  // Omarchy's WatchedFile, which older Omarchy 4 releases do not export.
-  readonly property FileView arabicCatalog: FileView {
-    path: Qt.resolvedUrl("i18n/ar.json")
-    blockLoading: true
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-  }
-  readonly property var arabicNames: Model.catalogLookup(arabicCatalog.text())
+  readonly property var tr: Model.reader(language.lookup, config)
 
   readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.rgba(fg.r, fg.g, fg.b, 0.6)
@@ -512,13 +501,13 @@ Panel {
                 font.bold: row.isNextRow
               }
 
-              // The Arabic name, unless the interface already reads in Arabic.
+              // The Arabic name, unless the name already reads in Arabic.
               Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.language.code !== "ar"
+                visible: text !== ""
                 textFormat: Text.PlainText
-                text: Model.label(row.modelData.key, root.arabicNames)
+                text: Model.arabicName(row.modelData.key, root.tr)
                 color: row.isNextRow ? row.textColor : root.faint
                 font.pixelSize: Style.font.body
               }

@@ -54,7 +54,17 @@ module.exports = function run(report) {
   const roundTrip = Model.parseConfig(Model.serializeConfig(config({ method: "mwl", asr: "hanafi" })))
   assert.strictEqual(roundTrip.method, "mwl")
   assert.strictEqual(roundTrip.asr, "hanafi")
-  report("settings: defaults, bounds, invalid JSON")
+  // Prayer names in the language's own words, times on the format locale's
+  // clock, unless the settings say otherwise.
+  assert.strictEqual(d.prayerNames, "local")
+  assert.strictEqual(d.timeFormat, "auto")
+  const chosen = Model.parseConfig('{"prayerNames": "transliteration", "timeFormat": "12h"}')
+  assert.strictEqual(chosen.prayerNames, "transliteration")
+  assert.strictEqual(chosen.timeFormat, "12h")
+  const unknown = Model.parseConfig('{"prayerNames": "latin", "timeFormat": 24}')
+  assert.strictEqual(unknown.prayerNames, "local")
+  assert.strictEqual(unknown.timeFormat, "auto")
+  report("settings: defaults, bounds, invalid JSON, prayer-name style and time format")
 
   // ---- location
   const weather = Model.parseWeatherLocation('{"name":"Lyon","latitude":45.76,"longitude":4.84}')
@@ -714,13 +724,97 @@ module.exports = function run(report) {
 
   // ---- numbers are written the language's way, as Omarchy's clock writes them
   // Persian, in Omarchy's registry: "٫" as decimal separator and Persian
-  // digits. No Persian catalog yet, so the words are English.
+  // digits. The Persian catalog has the prayer names alone, so the other
+  // words are English.
   const fa = lookup("fa")
-  assert.strictEqual(Model.barText(morning, cfg, fa), "Sunrise ۰۸:۲۱ · ۲۱ min")
-  assert.strictEqual(Model.barText(dawn, cfg, fa), "Fajr ۰۷:۰۵ · ۱h۱۰")
-  assert.strictEqual(Model.tooltipText(afternoon, fa), "Asr at ۱۴:۳۷, in ۳۷ minutes")
+  assert.strictEqual(Model.barText(morning, cfg, fa), "طلوع آفتاب ۰۸:۲۱ · ۲۱ min")
+  assert.strictEqual(Model.barText(dawn, cfg, fa), "صبح ۰۷:۰۵ · ۱h۱۰")
+  assert.strictEqual(Model.tooltipText(afternoon, fa), "عصر at ۱۴:۳۷, in ۳۷ minutes")
   assert.strictEqual(Model.methodLabel(config({ method: "egypt" }), fa), "Egyptian General Authority of Survey (۱۹٫۵° / ۱۷٫۵°)")
   assert.strictEqual(Model.locationText(unnamed, fa), "۴۸٫۸۵۷, ۲٫۳۵۲")
-  assert.strictEqual(Model.notificationText(reminder, fa).headline, "Asr in ۹ minutes")
-  report("numbers: the language's digits and decimal separator")
+  assert.strictEqual(Model.notificationText(reminder, fa).headline, "عصر in ۹ minutes")
+  report("numbers: the language's digits and decimal separator; Persian prayer names, the rest in English")
+
+  // ---- prayer names in the style the settings choose: the language's own
+  // words (local), the Arabic catalog's whatever the language (arabic), or
+  // the international transliteration whatever the language; Sunrise and
+  // Jumu'a included.
+  const tur = lookup("tr")
+  const styled = (tr, prayerNames, overrides) => Model.reader(tr, config(Object.assign({ location: PARIS, prayerNames }, overrides)))
+  const NAME_KEYS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha", "jumua"]
+  const names = (tr, style) => NAME_KEYS.map((key) => Model.label(key, styled(tr, style)))
+  const ARABIC = ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء", "الجمعة"]
+  const TRANSLITERATED = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha", "Jumu'a"]
+  assert.deepStrictEqual(names(en, "local"), ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha", "Jumu'a"])
+  assert.deepStrictEqual(names(fr, "local"), ["Fajr", "Chourouq", "Dhohr", "Asr", "Maghrib", "Icha", "Joumou'a"])
+  assert.deepStrictEqual(names(ar, "local"), ARABIC)
+  assert.deepStrictEqual(names(tur, "local"), ["İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı", "Cuma"])
+  for (const tr of [en, fr, ar, tur]) {
+    assert.deepStrictEqual(names(tr, "arabic"), ARABIC, `${tr.language}: in Arabic`)
+    assert.deepStrictEqual(names(tr, "transliteration"), TRANSLITERATED, `${tr.language}: transliterated`)
+  }
+  // The style reaches every text that names a prayer, and only the names: the
+  // rest reads in the interface's language.
+  assert.strictEqual(Model.barText(afternoon, countdownOnly, styled(fr, "arabic", { display: "countdown" })), "العصر dans 37 min")
+  assert.strictEqual(Model.barText(afternoon, countdownOnly, styled(ar, "transliteration", { display: "countdown" })), "Asr بعد 37 د")
+  assert.deepStrictEqual(Model.barLines(afternoon, styled(fr, "arabic")), ["عصر", "37min"])
+  assert.deepStrictEqual(Model.barLines(afternoon, styled(ar, "transliteration")), ["Asr", "37د"])
+  assert.deepStrictEqual(Model.barLines(afternoon, styled(tur, "local")), ["İki", "37min"])
+  assert.strictEqual(Model.panelHeader(justAfter, styled(en, "arabic")).title, "Time for العصر")
+  assert.strictEqual(Model.notificationText({ kind: "time", entry: sunrise, minutes: 0 }, styled(fr, "transliteration", { timeFormat: "24h" })).headline,
+    "Sunrise · 08:21")
+  assert.strictEqual(Model.commandNext(afternoon, styled(tur, "arabic", { timeFormat: "24h" })), "العصر 14:37 (in 37 minutes)")
+  // Beside each name, the panel's list shows the Arabic one, unless the name
+  // already reads in Arabic.
+  const beside = (tr, style) => NAME_KEYS.map((key) => Model.arabicName(key, styled(tr, style)))
+  const NONE = NAME_KEYS.map(() => "")
+  assert.deepStrictEqual(beside(en, "local"), ARABIC)
+  assert.deepStrictEqual(beside(fr, "local"), ARABIC)
+  assert.deepStrictEqual(beside(tur, "local"), ARABIC)
+  assert.deepStrictEqual(beside(ar, "local"), NONE)
+  assert.deepStrictEqual(beside(en, "arabic"), NONE)
+  assert.deepStrictEqual(beside(tur, "arabic"), NONE)
+  assert.deepStrictEqual(beside(ar, "transliteration"), ARABIC)
+  report("prayer names: local, Arabic or transliterated, in English, French, Arabic and Turkish, Sunrise and Jumu'a included; "
+    + "the Arabic names beside them unless they read in Arabic")
+
+  // ---- times on the clock the settings choose: auto follows the format
+  // locale's own clock (12-hour for en-US and ar-AE, 24-hour for fr-FR and
+  // tr-TR), 24h and 12h win over it. A 12-hour time reads the way Omarchy's
+  // clock writes "h:mm AP": no leading zero, then the format locale's AM/PM
+  // marker, in the language's digits.
+  const clocked = (tr, timeFormat) => Model.reader(tr, config({ location: PARIS, timeFormat }))
+  const times = (tr, timeFormat) => afternoon.rows.map((r) => Model.formatTime(r.date, clocked(tr, timeFormat)))
+  const H24 = ["07:05", "08:21", "12:39", "14:37", "16:57", "18:13"]
+  const H12 = ["7:05 AM", "8:21 AM", "12:39 PM", "2:37 PM", "4:57 PM", "6:13 PM"]
+  assert.deepStrictEqual(times(en, "auto"), H12, "en-US: 12-hour")
+  assert.deepStrictEqual(times(fr, "auto"), H24, "fr-FR: 24-hour")
+  assert.deepStrictEqual(times(tur, "auto"), H24, "tr-TR: 24-hour")
+  assert.deepStrictEqual(times(ar, "auto"), ["7:05 ص", "8:21 ص", "12:39 م", "2:37 م", "4:57 م", "6:13 م"], "ar-AE: 12-hour")
+  assert.deepStrictEqual(times(en, "24h"), H24, "24h wins over en-US")
+  assert.deepStrictEqual(times(ar, "24h"), H24, "24h wins over ar-AE")
+  assert.deepStrictEqual(times(fr, "12h"), H12, "12h wins over fr-FR")
+  assert.deepStrictEqual(times(tur, "12h"), ["7:05 ÖÖ", "8:21 ÖÖ", "12:39 ÖS", "2:37 ÖS", "4:57 ÖS", "6:13 ÖS"], "tr-TR markers")
+  assert.deepStrictEqual(times(fa, "12h").slice(2, 4), ["۱۲:۳۹ ب.ظ.", "۲:۳۷ ب.ظ."], "fa-IR markers, Persian digits")
+  assert.deepStrictEqual(times(fa, "auto").slice(2, 4), ["۱۲:۳۹", "۱۴:۳۷"], "fa-IR: 24-hour")
+  // Past midnight on a 12-hour clock: 12, not 0 (Isha at 00:49 in Stockholm).
+  assert.strictEqual(Model.formatTime(lateIsha.rows[5].date, clocked(en, "auto")), "12:49 AM")
+  // Every text that gives a time takes the clock: the bar, the tooltip, the
+  // panel's header, the notifications and the command line.
+  const en12 = clocked(en, "auto")
+  assert.strictEqual(Model.barText(afternoon, cfg, en12), "Asr 2:37 PM · 37 min")
+  assert.strictEqual(Model.tooltipText(afternoon, en12), "Asr at 2:37 PM, in 37 minutes")
+  assert.deepStrictEqual(header(night, en12), ["Fajr", "tomorrow at 7:07 AM", "7h37"])
+  assert.deepStrictEqual(text(onTime, en12), ["Asr · 2:37 PM", "It's time to pray."])
+  assert.deepStrictEqual(text(reminder, clocked(fr, "12h")), ["Asr dans 9 minutes", "Asr commence à 2:37 PM."])
+  assert.strictEqual(Model.commandToday(afternoon, clocked(ar, "auto")),
+    "الفجر 7:05 ص  الشروق 8:21 ص  الظهر 12:39 م  العصر 2:37 م  المغرب 4:57 م  العشاء 6:13 م")
+  // With Omarchy in Turkish and the default settings: Turkish names, a
+  // 24-hour clock, the rest in English until someone translates it.
+  const turkish = Model.reader(tur, cfg)
+  const beforeDhuhr = Model.buildDay(at(2026, 11, 30, 11, 27), cfg, loc)
+  assert.strictEqual(Model.barText(beforeDhuhr, cfg, turkish), "Öğle 12:39 · 1h12")
+  assert.strictEqual(Model.tooltipText(beforeDhuhr, turkish), "Öğle at 12:39, in 1 h 12 min")
+  report("time format: auto from the format locale (en-US and ar-AE 12-hour, fr-FR and tr-TR 24-hour), "
+    + "24h and 12h overrides, the locale's AM/PM markers, in every text that gives a time")
 }

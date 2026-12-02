@@ -1,0 +1,17 @@
+{
+  "prayer.fajr": "Bomdod",
+  "prayer.sunrise": "Quyosh",
+  "prayer.dhuhr": "Peshin",
+  "prayer.asr": "Asr",
+  "prayer.maghrib": "Shom",
+  "prayer.isha": "Xufton",
+  "prayer.jumua": "Juma",
+
+  "prayer.fajr.short": "Bom",
+  "prayer.sunrise.short": "Quy",
+  "prayer.dhuhr.short": "Pes",
+  "prayer.asr.short": "Asr",
+  "prayer.maghrib.short": "Sho",
+  "prayer.isha.short": "Xuf",
+  "prayer.jumua.short": "Jum"
+}

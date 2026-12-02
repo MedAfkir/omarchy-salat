@@ -1,0 +1,17 @@
+{
+  "prayer.fajr": "Alfajiri",
+  "prayer.sunrise": "Macheo",
+  "prayer.dhuhr": "Adhuhuri",
+  "prayer.asr": "Alasiri",
+  "prayer.maghrib": "Magharibi",
+  "prayer.isha": "Isha",
+  "prayer.jumua": "Ijumaa",
+
+  "prayer.fajr.short": "Alf",
+  "prayer.sunrise.short": "Mac",
+  "prayer.dhuhr.short": "Adh",
+  "prayer.asr.short": "Ala",
+  "prayer.maghrib.short": "Mag",
+  "prayer.isha.short": "Ish",
+  "prayer.jumua.short": "Iju"
+}

@@ -23,9 +23,10 @@ BarWidget {
   readonly property var location: Model.effectiveLocation(config, weatherLocation)
   property var day: null
 
-  // The texts follow Omarchy's language, live.
+  // The texts follow Omarchy's language, live, with the prayer names and the
+  // times as the settings want them.
   readonly property Language language: Language {}
-  readonly property var tr: language.lookup
+  readonly property var tr: Model.reader(language.lookup, config)
 
   readonly property string displayText: Model.barText(day, config, tr)
 

@@ -1,7 +1,8 @@
 // A stand-in, under node, for what omarchy-shell hands Model's text
-// functions: the plugin's catalogs (i18n/<code>.json) read the way Omarchy's
-// Commons.Translations reads them, and numbers written the way
-// Commons.I18n.formatNumber writes them.
+// functions (Language.qml): the plugin's catalogs (i18n/<code>.json) read the
+// way Omarchy's Commons.Translations reads them, numbers written the way
+// Commons.I18n.formatNumber writes them, and the Arabic catalog whatever the
+// language.
 //
 //   lookup("fr")                        the French catalog over English
 //   lookup("ar", { zeroDigit: "٠" })    the same, with other digits
@@ -12,15 +13,28 @@
 
 const fs = require("fs")
 const path = require("path")
+const { load } = require("./qmljs")
 
 const I18N = path.join(__dirname, "..", "i18n")
 
 // From Omarchy's language registry (default/i18n/locales.json).
 const REGISTRY = {
-  en: { decimal: ".", zeroDigit: "0" },
-  fr: { decimal: ",", zeroDigit: "0" },
-  ar: { decimal: ".", zeroDigit: "0" },
-  fa: { decimal: "٫", zeroDigit: "۰" }
+  en: { formatLocale: "en-US", decimal: ".", zeroDigit: "0" },
+  fr: { formatLocale: "fr-FR", decimal: ",", zeroDigit: "0" },
+  ar: { formatLocale: "ar-AE", decimal: ".", zeroDigit: "0" },
+  tr: { formatLocale: "tr-TR", decimal: ",", zeroDigit: "0" },
+  fa: { formatLocale: "fa-IR", decimal: "٫", zeroDigit: "۰" }
+}
+
+// A format locale's clock as Qt gives it (Qt.locale(code)): its short time
+// pattern, timeFormat(Locale.ShortFormat), and its AM/PM markers, amText and
+// pmText; from CLDR, as Qt's locale data is.
+const CLOCKS = {
+  "en-US": { pattern: "h:mm AP", am: "AM", pm: "PM" },
+  "fr-FR": { pattern: "HH:mm", am: "AM", pm: "PM" },
+  "ar-AE": { pattern: "h:mm AP", am: "ص", pm: "م" },
+  "tr-TR": { pattern: "HH:mm", am: "ÖÖ", pm: "ÖS" },
+  "fa-IR": { pattern: "H:mm", am: "ق.ظ.", pm: "ب.ظ." }
 }
 
 // CLDR plural categories for whole counts, from Omarchy's
@@ -111,7 +125,10 @@ function lookup(language, options) {
     },
     number(value, decimals) {
       return formatNumber(value, decimals, number.decimal, number.zeroDigit)
-    }
+    },
+    // Language.qml reads the Arabic catalog's file through Model.
+    arabic: load("lib/Model.js").catalogLookup(fs.readFileSync(path.join(I18N, "ar.json"), "utf8")),
+    clock: CLOCKS[number.formatLocale]
   }
 }
 

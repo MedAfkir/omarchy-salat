@@ -25,8 +25,10 @@ Item {
   readonly property string configDir: Model.configDir(home, Quickshell.env("XDG_CONFIG_HOME"))
   readonly property string stateDir: Model.stateDir(home, Quickshell.env("XDG_STATE_HOME"))
 
-  // Notifications and command-line answers speak Omarchy's language.
+  // Notifications and command-line answers speak Omarchy's language, with the
+  // prayer names and the times as the settings want them.
   readonly property Language language: Language {}
+  readonly property var tr: Model.reader(language.lookup, config)
 
   property var config: Model.defaults()
   property var weatherLocation: null
@@ -145,7 +147,7 @@ Item {
   // Goes through Omarchy's tool, which respects Do Not Disturb: a held-back
   // notification stays available in the history.
   function send(alert) {
-    var message = Model.notificationText(alert, root.language.lookup)
+    var message = Model.notificationText(alert, root.tr)
     Util.execArgv(["omarchy-notification-send",
       "--app-name", Model.APP_NAME,
       "-g", message.glyph,
@@ -190,11 +192,11 @@ Item {
     target: Model.IPC_TARGET
 
     function next(): string {
-      return Model.commandNext(root.day, root.language.lookup)
+      return Model.commandNext(root.day, root.tr)
     }
 
     function today(): string {
-      return Model.commandToday(root.day, root.language.lookup)
+      return Model.commandToday(root.day, root.tr)
     }
 
     function test(): void {

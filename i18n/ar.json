@@ -5,6 +5,7 @@
   "prayer.asr": "العصر",
   "prayer.maghrib": "المغرب",
   "prayer.isha": "العشاء",
+  "prayer.jumua": "الجمعة",
 
   "prayer.fajr.short": "فجر",
   "prayer.sunrise.short": "شروق",
@@ -12,6 +13,7 @@
   "prayer.asr.short": "عصر",
   "prayer.maghrib.short": "مغرب",
   "prayer.isha.short": "عشاء",
+  "prayer.jumua.short": "جمعة",
 
   "countdown.short.minutes": "%1 د",
   "countdown.short.hours": "%1 س %2 د",
