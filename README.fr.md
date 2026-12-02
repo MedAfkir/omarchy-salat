@@ -26,7 +26,9 @@ une traduction.
   et la méthode de calcul. Son en-tête est une fenêtre sur le ciel : nuit,
   aube, jour ou crépuscule, d'après la hauteur réelle du soleil, indiquée en
   degrés dans un coin. Le jour, le soleil se tient là où il en est de sa
-  course, et disparaît derrière le sol en se couchant.
+  course, et disparaît derrière le sol en se couchant. La nuit, la lune
+  traverse la fenêtre avec sa phase réelle, et les étoiles apparaissent à
+  mesure que le ciel s'assombrit.
 - **Notifications** : une notification à l'heure de chaque prière, et, si vous
   l'activez, un rappel quelques minutes avant. Le mode Ne pas déranger est
   respecté : une notification retenue reste dans l'historique.
@@ -198,10 +200,12 @@ npm test
 ```
 
 Les tests tournent à chaque push et à chaque pull request (GitHub Actions). Ils
-passent par Model, la seule interface qu'utilise le shell, sauf pour la hauteur
-du soleil, que le test du moteur compare à
-[JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) au dixième de degré près.
-Pour chaque méthode,
+passent par Model, la seule interface qu'utilise le shell, sauf pour
+l'astronomie du ciel du panneau, que le test du moteur vérifie lui-même : la
+hauteur du soleil par rapport à
+[JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) au dixième de degré près, et
+la phase de la lune par rapport aux nouvelles et pleines lunes de l'U.S. Naval
+Observatory à une demi-journée près. Pour chaque méthode,
 la journée de prières que renvoie Model est comparée à
 [adhan-js](https://github.com/batoulapps/adhan-js) pour 12 villes, une date sur
 trois de 2026 : au plus une minute d'écart, et plus de 96 % de résultats
@@ -235,7 +239,8 @@ test/                tests node
 ## Licence et crédits
 
 Licence MIT. Position du soleil d'après les coordonnées solaires approchées de
-l'U.S. Naval Observatory. Les règles de calcul (méthodes, Asr, hautes
+l'U.S. Naval Observatory ; phase de la lune d'après les plus grands termes de
+*Astronomical Algorithms* de Jean Meeus (chapitre 47). Les règles de calcul (méthodes, Asr, hautes
 latitudes, arrondi) suivent [adhan-js](https://github.com/batoulapps/adhan-js)
 (MIT), qui ne sert qu'aux tests et n'est pas embarqué dans le plugin.
 
