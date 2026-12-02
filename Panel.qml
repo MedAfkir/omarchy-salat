@@ -5,11 +5,18 @@ import qs.Commons as Commons
 import qs.Ui
 import "lib/Model.js" as Model
 
-// The panel that opens on a click in the bar: the next prayer, the day's six
-// times, the date, the location and the calculation method.
+// The panel that opens on a click in the bar. Two views on one surface:
+//   the day       the next prayer, the day's six times, the date, the
+//                 location and the calculation method;
+//   the settings  the calculation settings, changed here and written to the
+//                 file by the widget; reached from the day view (the gear,
+//                 Enter or S) and from the widget's IPC (settings). Escape
+//                 goes back to the day.
 //
 // It has no data of its own: it reads the day computed by the widget that
-// hosts it (hostWidget.day), recomputed every five seconds. Its texts follow
+// hosts it (hostWidget.day), recomputed every five seconds, and the settings
+// it read from the file (hostWidget.config); a change is applied through
+// Model and written by the widget (hostWidget.saveConfig). Its texts follow
 // Omarchy's language; for a right-to-left language, KeyboardPanel mirrors the
 // layout.
 Panel {
@@ -78,6 +85,167 @@ Panel {
     return false
   }
 
+  // ---------------------------------------------------------------- views
+
+  // The view shown: "day" or "settings". The panel opens on the day; the
+  // widget's IPC command settings opens it on the settings.
+  property string view: "day"
+
+  // A list open over the settings view closes with the view.
+  signal dismissLists()
+
+  // Also from the IPC while the settings show already: a list open closes, a
+  // number typed is applied, and the cursor goes back to the first field.
+  function showSettings(fromKeyboard) {
+    root.dismissLists()
+    root.releaseKeys()
+    root.problem = null
+    root.cursor = 0
+    root.cursorActive = fromKeyboard === true
+    settingsScroll.contentY = 0
+    root.view = "settings"
+    if (root.opened) keyCatcher.forceActiveFocus()
+  }
+
+  // Back to the day, from Escape or the back button.
+  function showDay() {
+    root.leaveSettings()
+    keyCatcher.forceActiveFocus()
+  }
+
+  // Closes what the settings view has open, a typed number applied, and
+  // shows the day.
+  function leaveSettings() {
+    root.dismissLists()
+    root.releaseKeys()
+    root.problem = null
+    root.view = "day"
+  }
+
+  // omarchy-shell io.github.medafkir.salat settings
+  function openSettings() {
+    root.showSettings(true)
+    if (!root.opened) root.open()
+  }
+
+  onOpenedChanged: if (!root.opened) root.leaveSettings()
+
+  // ---------------------------------------------------------------- settings view
+  //
+  // Its fields come from Model, for the settings as the widget last read
+  // them: an edit of the file by hand shows here. The rows are kept while
+  // only values change, and rebuilt when the list itself does (Custom
+  // chosen, Isha timed by minutes).
+  readonly property var fields: Model.calculationFields(config)
+  readonly property string fieldPaths: fields.map(function(field) { return field.path }).join(" ")
+
+  function fieldAt(path) {
+    for (var i = 0; i < root.fields.length; i++)
+      if (root.fields[i].path === path) return root.fields[i]
+    return null
+  }
+
+  // The keyboard cursor, on a field: shown once the keyboard moves it or the
+  // mouse points at a field. j and k move it, h and l change the value,
+  // Enter types a number or opens a list.
+  property int cursor: 0
+  property bool cursorActive: false
+  // While a number is typed in a field, or a list is open, the keys are
+  // theirs.
+  property string editingPath: ""
+  property bool choosing: false
+  // The last value refused, and why, under its field.
+  property var problem: null
+  readonly property string problemText: Model.problemText(problem, tr)
+
+  // The keys go back to the cursor: a list closed, a number no longer typed.
+  function releaseKeys() {
+    root.editingPath = ""
+    root.choosing = false
+  }
+
+  // The rows are rebuilt when the list of fields changes: a list open or a
+  // number being typed goes with its row, and the keys come back to the
+  // cursor instead of staying with it.
+  onFieldPathsChanged: {
+    root.cursor = Math.max(0, Math.min(root.cursor, root.fields.length - 1))
+    root.releaseKeys()
+    if (root.opened) keyCatcher.forceActiveFocus()
+  }
+
+  // A change goes through Model, which refuses an invalid value with its
+  // reason; an accepted one is written by the widget, which takes it at
+  // once.
+  function applyResult(result) {
+    if (result.problem) {
+      root.problem = result.problem
+      return
+    }
+    root.problem = null
+    if (root.hostWidget && Model.serializeConfig(result.config) !== Model.serializeConfig(root.config))
+      root.hostWidget.saveConfig(result.config)
+  }
+
+  function setField(path, value) {
+    root.applyResult(Model.applySetting(root.config, path, value))
+  }
+
+  function stepField(direction) {
+    var field = root.fields[root.cursor]
+    if (field) root.applyResult(Model.stepSetting(root.config, field.path, direction))
+  }
+
+  function cycleField(path) {
+    root.applyResult(Model.cycleSetting(root.config, path))
+  }
+
+  // A field taken from the keyboard or the mouse, to type in or choose from:
+  // the cursor goes there, and the last refusal is forgotten.
+  function takeField(index) {
+    root.problem = null
+    root.cursorActive = true
+    root.cursor = index
+  }
+
+  function moveCursor(delta) {
+    // The first key shows the cursor where it is.
+    if (!root.cursorActive) {
+      root.cursorActive = true
+      if (delta >= 0) return
+    }
+    root.problem = null
+    root.cursor = Math.max(0, Math.min(root.fields.length - 1, root.cursor + delta))
+    Qt.callLater(root.revealCursor)
+  }
+
+  // The mouse points at a field: the cursor follows, unless a number is
+  // being typed or a list is open.
+  function pointAt(index) {
+    if (root.editingPath !== "" || root.choosing) return
+    root.cursorActive = true
+    root.cursor = index
+  }
+
+  // Enter or Space on the cursor's field: type a number, open a list, or
+  // take the other of two options.
+  function activateCursor() {
+    var row = fieldRepeater.itemAt(root.cursor)
+    if (!row || !row.field) return
+    root.cursorActive = true
+    row.activate()
+  }
+
+  // Scrolls the settings so that the cursor's field shows whole.
+  function revealCursor() {
+    var row = fieldRepeater.itemAt(root.cursor)
+    if (!row) return
+    var top = row.mapToItem(settingsColumn, 0, 0).y
+    var bottom = top + row.height
+    if (top < settingsScroll.contentY) settingsScroll.contentY = top
+    else if (bottom > settingsScroll.contentY + settingsScroll.height)
+      settingsScroll.contentY = bottom - settingsScroll.height
+  }
+
   KeyboardPanel {
     id: panel
     anchorItem: root.anchorItem
@@ -87,18 +255,42 @@ Panel {
     centerOnBar: true
     focusTarget: keyCatcher
     contentWidth: panel.fittedContentWidth(Style.space(300))
-    contentHeight: panel.fittedContentHeight(column.implicitHeight)
+    contentHeight: panel.fittedContentHeight(root.view === "settings" ? settingsColumn.implicitHeight : column.implicitHeight)
 
     PanelKeyCatcher {
       id: keyCatcher
       anchors.fill: parent
-      onCloseRequested: root.close()
+      blocked: root.editingPath !== "" || root.choosing
+      onCloseRequested: {
+        if (root.view === "settings") root.showDay()
+        else root.close()
+      }
       onTabRequested: function(direction) { root.switchPanel(direction) }
+      onMoveRequested: function(dx, dy) {
+        if (root.view !== "settings") return
+        if (dy !== 0) root.moveCursor(dy)
+        else if (root.cursorActive) root.stepField(dx)
+        else root.cursorActive = true
+      }
+      onActivateRequested: {
+        if (root.view === "settings") root.activateCursor()
+        else root.showSettings(true)
+      }
+      onTextKey: function(t) {
+        if (root.view === "day") {
+          if (t === "s" || t === "S") root.showSettings(true)
+          return
+        }
+        // A number typed on a number field starts typing it there.
+        var row = fieldRepeater.itemAt(root.cursor)
+        if (row && row.isNumber && Model.startsNumber(t)) row.startEditing(t)
+      }
 
       Column {
         id: column
         width: parent.width
         spacing: Style.space(10)
+        visible: root.view === "day"
 
         // ---- Header: a window on the sky, about three rows of the list
         // high, with the next prayer on the ground band along its bottom.
@@ -545,40 +737,363 @@ Panel {
           color: root.faint
         }
 
-        // ---- Footer: date, location, method.
-        Column {
+        // ---- Footer: date, location, method; the gear opens the settings.
+        Item {
           width: parent.width
-          spacing: Style.space(2)
+          height: Math.max(footer.implicitHeight, settingsButton.height)
 
-          Text {
-            width: parent.width
-            textFormat: Text.PlainText
-            text: root.dateLine
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
+          Column {
+            id: footer
+            anchors.left: parent.left
+            anchors.right: settingsButton.left
+            anchors.rightMargin: Style.space(8)
+            spacing: Style.space(2)
+
+            Text {
+              width: parent.width
+              textFormat: Text.PlainText
+              text: root.dateLine
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+
+            Text {
+              width: parent.width
+              visible: text !== ""
+              textFormat: Text.PlainText
+              text: root.locationLine
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              elide: Text.ElideRight
+            }
+
+            Text {
+              width: parent.width
+              visible: root.day !== null
+              textFormat: Text.PlainText
+              text: root.day ? Model.methodLabel(root.config, root.tr) : ""
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              wrapMode: Text.Wrap
+            }
           }
 
-          Text {
+          PanelActionButton {
+            id: settingsButton
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: "󰒓"
+            tooltipText: root.tr.t("settings.title")
+            foreground: root.fg
+            fontFamily: root.fontFamily
+            onClicked: root.showSettings(false)
+          }
+        }
+      }
+
+      // ---- The settings view: a way back to the day, then the fields
+      // Model lists, under their sections. It scrolls when the screen is too
+      // short for it.
+      Flickable {
+        id: settingsScroll
+        anchors.fill: parent
+        visible: root.view === "settings"
+        contentWidth: width
+        contentHeight: settingsColumn.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: contentHeight > height
+
+        Column {
+          id: settingsColumn
+          width: settingsScroll.width
+          spacing: Style.space(8)
+
+          Item {
             width: parent.width
-            visible: text !== ""
-            textFormat: Text.PlainText
-            text: root.locationLine
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-            elide: Text.ElideRight
+            height: Math.max(backButton.height, settingsTitle.implicitHeight)
+
+            PanelActionButton {
+              id: backButton
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              // It points back toward the start edge, the right one in a
+              // right-to-left language.
+              iconText: LayoutMirroring.enabled ? "󰅂" : "󰅁"
+              tooltipText: root.tr.t("settings.back")
+              foreground: root.fg
+              fontFamily: root.fontFamily
+              onClicked: root.showDay()
+            }
+
+            Text {
+              id: settingsTitle
+              anchors.left: backButton.right
+              anchors.leftMargin: Style.space(6)
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: root.tr.t("settings.title")
+              color: root.fg
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.heading
+              font.bold: true
+              elide: Text.ElideRight
+            }
           }
 
-          Text {
-            width: parent.width
-            visible: root.day !== null
-            textFormat: Text.PlainText
-            text: root.day ? Model.methodLabel(root.config, root.tr) : ""
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-            wrapMode: Text.Wrap
+          Repeater {
+            id: fieldRepeater
+            model: root.fieldPaths.split(" ")
+
+            // A field: its section's title over the first of a section, its
+            // label and its control, and why a value was refused.
+            Column {
+              id: row
+              required property int index
+              required property string modelData
+              readonly property var field: root.fieldAt(modelData)
+              readonly property bool hasCursor: root.cursorActive && root.cursor === index
+              readonly property bool firstOfSection: field !== null
+                && (index === 0 || !root.fields[index - 1] || root.fields[index - 1].section !== field.section)
+              readonly property bool isNumber: field !== null && field.kind === "number"
+              // A choice among two options takes buttons, among more a list.
+              readonly property bool isButtons: field !== null && field.kind === "choice" && field.options.length <= 2
+              readonly property bool isList: field !== null && field.kind === "choice" && field.options.length > 2
+              readonly property string label: field ? Model.fieldLabel(field, root.tr) : ""
+              readonly property string shownValue: field ? Model.fieldText(field, root.tr) : ""
+              readonly property var choices: field && field.kind === "choice"
+                ? field.options.map(function(option) {
+                    return { value: option, label: Model.optionLabel(row.field, option, root.tr) }
+                  })
+                : []
+
+              width: settingsColumn.width
+              spacing: Style.space(6)
+
+              // Enter or Space on the field.
+              function activate() {
+                if (row.isNumber) {
+                  row.startEditing("")
+                } else if (row.isList) {
+                  listControl.open()
+                } else if (row.isButtons) {
+                  root.cycleField(row.field.path)
+                }
+              }
+
+              // Types in the number field, from what is there (selected) or
+              // from a first key typed on the field.
+              function startEditing(typed) {
+                root.takeField(row.index)
+                numberControl.forceActiveFocus()
+                if (typed !== "") {
+                  numberControl.text = typed
+                  numberControl.cursorPosition = numberControl.text.length
+                } else {
+                  numberControl.selectAll()
+                }
+              }
+
+              // Ends the typing: applies what was typed (commit) or drops
+              // it, the field showing the setting again either way; the keys
+              // go back to the cursor (refocus) unless the focus has gone
+              // elsewhere already.
+              function stopEditing(commit, refocus) {
+                if (!row.field || root.editingPath !== row.field.path) return
+                var typed = numberControl.text
+                root.editingPath = ""
+                numberControl.text = Qt.binding(function() { return row.shownValue })
+                if (refocus) keyCatcher.forceActiveFocus()
+                if (commit) root.setField(row.field.path, typed)
+              }
+
+              Connections {
+                target: root
+                function onDismissLists() {
+                  listControl.close()
+                  row.stopEditing(true, false)
+                }
+              }
+
+              PanelSeparator {
+                visible: row.firstOfSection
+                foreground: root.fg
+              }
+
+              PanelSectionHeader {
+                visible: row.firstOfSection
+                text: row.field ? Model.sectionTitle(row.field.section, root.tr) : ""
+                foreground: root.fg
+                fontFamily: root.fontFamily
+              }
+
+              // A number: its label at the start, the field and its unit at
+              // the end.
+              Item {
+                width: parent.width
+                height: numberControl.implicitHeight
+                visible: row.isNumber
+
+                Text {
+                  anchors.left: parent.left
+                  anchors.right: numberBox.left
+                  anchors.rightMargin: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: row.label
+                  color: root.fg
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  elide: Text.ElideRight
+                }
+
+                Row {
+                  id: numberBox
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  spacing: Style.space(6)
+
+                  TextField {
+                    id: numberControl
+                    width: Style.space(64)
+                    text: row.shownValue
+                    horizontalAlignment: TextInput.AlignHCenter
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    hasCursor: row.hasCursor
+                    foreground: root.fg
+                    font.family: root.fontFamily
+                    onHoveredChanged: if (hovered) root.pointAt(row.index)
+                    // Clicked or reached from the keyboard: the keys are its
+                    // own until Enter, Tab or Escape, or until it loses the
+                    // focus, which applies what was typed.
+                    onActiveFocusChanged: {
+                      if (activeFocus && row.field) {
+                        root.takeField(row.index)
+                        root.editingPath = row.field.path
+                      } else {
+                        row.stopEditing(true, false)
+                      }
+                    }
+                    Keys.onPressed: function(event) {
+                      if (event.key === Qt.Key_Escape) {
+                        row.stopEditing(false, true)
+                        event.accepted = true
+                      } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                          || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                        row.stopEditing(true, true)
+                        event.accepted = true
+                      }
+                    }
+                  }
+
+                  Text {
+                    width: Style.space(24)
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: row.field ? Model.fieldUnit(row.field, root.tr) : ""
+                    color: root.dim
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                  }
+                }
+              }
+
+              // A choice of two: its label at the start, the buttons at the
+              // end.
+              Item {
+                width: parent.width
+                height: buttonsControl.implicitHeight
+                visible: row.isButtons
+
+                Text {
+                  anchors.left: parent.left
+                  anchors.right: buttonsControl.left
+                  anchors.rightMargin: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: row.label
+                  color: root.fg
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  elide: Text.ElideRight
+                }
+
+                ButtonGroup {
+                  id: buttonsControl
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  options: row.isButtons ? row.choices : []
+                  value: row.field ? row.field.value : ""
+                  focusable: false
+                  cursorIndex: row.hasCursor && row.field ? row.field.options.indexOf(row.field.value) : -1
+                  foreground: root.fg
+                  background: "transparent"
+                  fontFamily: root.fontFamily
+                  fontSize: Style.font.bodySmall
+                  onChanged: function(value) { root.setField(row.field.path, value) }
+                  onHovered: function(index, isHovered) { if (isHovered) root.pointAt(row.index) }
+                }
+              }
+
+              // A choice among more: its label, then the list across the
+              // panel, wide enough for a method's name.
+              Column {
+                width: parent.width
+                spacing: Style.space(4)
+                visible: row.isList
+
+                Text {
+                  width: parent.width
+                  textFormat: Text.PlainText
+                  text: row.label
+                  color: root.fg
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  elide: Text.ElideRight
+                }
+
+                Dropdown {
+                  id: listControl
+                  width: parent.width
+                  showLabel: false
+                  options: row.isList ? row.choices : []
+                  value: row.field ? row.field.value : ""
+                  hasCursor: row.hasCursor
+                  foreground: root.fg
+                  fontFamily: root.fontFamily
+                  // The list sets its own value before it closes: bound to
+                  // the setting again, it follows the file. The choice is
+                  // applied once the list has closed and given the keys
+                  // back, since choosing or leaving Custom rebuilds the rows,
+                  // this one included.
+                  onChanged: function(value) {
+                    Qt.callLater(root.setField, row.field.path, value)
+                    listControl.value = Qt.binding(function() { return row.field ? row.field.value : "" })
+                  }
+                  onHovered: function(isHovered) { if (isHovered) root.pointAt(row.index) }
+                  onPopupOpenChanged: {
+                    root.choosing = popupOpen
+                    if (popupOpen) root.takeField(row.index)
+                    else keyCatcher.forceActiveFocus()
+                  }
+                }
+              }
+
+              Text {
+                width: parent.width
+                visible: root.problem !== null && row.field !== null && root.problem.path === row.field.path
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                text: root.problemText
+                color: root.accent
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+              }
+            }
           }
         }
       }

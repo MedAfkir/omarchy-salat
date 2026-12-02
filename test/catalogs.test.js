@@ -22,8 +22,10 @@ const PRAYER_NAMES_ONLY = ["tr", "id", "ms", "ur", "fa", "bn", "uz", "sw", "ru",
 const PRAYERS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha", "jumua"]
 const PRAYER_KEYS = PRAYERS.map((p) => `prayer.${p}`).concat(PRAYERS.map((p) => `prayer.${p}.short`))
 const CATEGORIES = ["zero", "one", "two", "few", "many", "other"]
-// Keys the code builds from a prayer or method key rather than writes whole.
-const BUILT_KEYS = /^(prayer\.[a-z]+(\.short)?|method\.[a-z0-9]+)$/
+// Keys the code builds from a prayer or method key, a section of the
+// settings view or one of a setting's options, rather than writes whole.
+const BUILT_KEYS = new RegExp("^(prayer\\.[a-z]+(\\.short)?|method\\.[a-z0-9]+|settings\\.section\\.[a-z]+"
+  + "|settings\\.(asr|highLatitudeRule|custom\\.isha)\\.[a-zA-Z]+)$")
 
 // The placeholders of a string, as Omarchy counts them: %1-style tokens.
 function placeholders(text) {
