@@ -34,12 +34,15 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   ou `S`) ouvre sa vue des réglages : la méthode de calcul, des angles
   personnalisés (Fajr, et Icha par son angle ou par un nombre fixe de
   minutes après le Maghrib), l'école de l'Asr, la règle des hautes latitudes
-  et un décalage en minutes pour chaque horaire. Un changement se voit
-  aussitôt dans la barre et le panneau ; une valeur hors limites est refusée
-  avec une explication.
+  et un décalage en minutes pour chaque horaire ; ce qu'affiche la barre, les
+  noms des prières et l'horloge ; les notifications, et un bouton qui en
+  envoie une d'essai. Un changement se voit aussitôt dans la barre, le
+  panneau et les prochaines notifications ; une valeur hors limites est
+  refusée avec une explication.
 - **Notifications** : une notification à l'heure de chaque prière, et, si vous
-  l'activez, un rappel quelques minutes avant. Le mode Ne pas déranger est
-  respecté : une notification retenue reste dans l'historique.
+  l'activez, un rappel quelques minutes avant ; vous choisissez les prières
+  notifiées, Chourouq compris. Le mode Ne pas déranger est respecté : une
+  notification retenue reste dans l'historique.
 - **Hors ligne et discret** : aucun appel réseau. La position vient de vos
   réglages ou de la position météo d'Omarchy, jamais d'une géolocalisation par
   adresse IP.
@@ -130,16 +133,22 @@ modifications s'appliquent immédiatement, sans redémarrage. Un exemple complet
 est dans [`config.example.json`](config.example.json). Une valeur absente ou
 invalide reprend sa valeur par défaut.
 
-Les réglages du calcul (`method`, `custom`, `asr`, `highLatitudeRule`,
-`offsets`) se changent aussi dans la vue des réglages du panneau, qui écrit ce
-fichier pour vous ; une modification à la main s'y affiche. Les autres
-réglages se modifient dans le fichier pour l'instant.
+Tous les réglages sauf `location` se changent aussi dans la vue des réglages
+du panneau, qui écrit ce fichier pour vous ; une modification à la main s'y
+affiche. La vue a trois sections : Calcul (avec Ajustements, le décalage de
+chaque horaire), Affichage et Notifications. La dernière se termine par un
+bouton qui envoie une notification d'essai, comme `omarchy-shell salat test` :
+l'annonce de la prochaine prière, dans votre langue, qui dit que c'est un
+essai. Elle part même quand les notifications sont désactivées, mais le mode
+Ne pas déranger la retient quand même.
 
 Dans la vue des réglages, au clavier : `j`/`k` ou les flèches haut et bas
 passent d'un champ à l'autre, `h`/`l` ou les flèches gauche et droite changent
-la valeur (l'option suivante, un demi-degré, une minute), Entrée saisit un
-nombre ou ouvre une liste (taper un chiffre commence aussi la saisie), Échap
-revient à la journée, et Tab passe au panneau voisin.
+la valeur (l'option suivante, un demi-degré, une minute ; vers le côté où
+le bouton d'un interrupteur est activé, il s'active, dans l'autre sens il se
+désactive), Entrée saisit un nombre, ouvre une liste, bascule un
+interrupteur ou appuie sur le bouton (taper un chiffre commence aussi la
+saisie), Échap revient à la journée, et Tab passe au panneau voisin.
 
 | Clé | Valeurs | Par défaut | Rôle |
 |---|---|---|---|
@@ -171,7 +180,7 @@ des réglages (`offsets` dans le fichier).
 ```bash
 omarchy-shell salat next                        # prochaine prière
 omarchy-shell salat today                       # horaires du jour
-omarchy-shell salat test                        # notification d'essai
+omarchy-shell salat test                        # notification d'essai (aussi un bouton dans les réglages)
 omarchy-shell salat reload                      # relire les réglages
 omarchy-shell io.github.medafkir.salat toggle     # ouvrir ou fermer le panneau
 omarchy-shell io.github.medafkir.salat settings   # ouvrir les réglages du panneau
@@ -204,9 +213,15 @@ réglages.
    sans redémarrer le shell, et en arabe le panneau se lit de droite à gauche.
 8. Passer la langue d'Omarchy en turc : la barre affiche par exemple
    `Öğle 13:05 · 1h12`. En anglais, les heures s'écrivent `1:05 PM`.
-9. Mettre `prayerNames` à `arabic`, puis `transliteration`, et
-   `timeFormat` à `12h`, puis `24h`, dans `~/.config/salat/config.json` :
-   la barre, le panneau et `omarchy-shell salat today` suivent aussitôt.
+9. Dans la section Affichage de la vue des réglages, mettre les noms des
+   prières en arabe, puis en translittération, et le format de l'heure sur
+   12 heures, puis 24 heures : la barre, le panneau et
+   `omarchy-shell salat today` suivent aussitôt. Faire afficher à la barre
+   l'heure seule, puis le compte à rebours seul. Entre le Fajr et le
+   Chourouq, désactiver le compte à rebours jusqu'au Chourouq : la barre
+   compte jusqu'au Dhohr. Juste après le début d'une prière, mettre
+   « Maintenant » dans la barre à 0 : la barre affiche aussitôt la prière
+   suivante.
 10. Lancer `omarchy-shell io.github.medafkir.salat settings` : le panneau
     s'ouvre sur ses réglages. Au clavier seul, changer la méthode, choisir
     Personnalisée et saisir des angles, calculer l'Icha en minutes, changer
@@ -220,6 +235,17 @@ réglages.
     touches déplacent toujours le curseur. Maintenir `l` sur un décalage : il
     monte jusqu'à 60 sans à-coups, et le fichier finit à 60. Tab passe au
     panneau voisin.
+11. Dans la section Notifications, appuyer sur le bouton d'essai (à la
+    souris, puis avec Entrée) : une notification arrive dans la langue
+    courante et dit que c'est un essai ; en arabe aussi, et avec les noms des
+    prières en arabe, elle nomme la prière en arabe. Activer le Chourouq et
+    régler un rappel de quelques minutes de plus que le temps restant avant
+    la prochaine prière : le rappel arrive en quelques secondes. Désactiver
+    la prochaine prière, puis les notifications : elle n'envoie rien.
+    `~/.config/salat/config.json` contient chaque changement ; y mettre
+    `includeSunrise` à `false` à la main pendant que la vue est ouverte : son
+    interrupteur se désactive. Avec `h`/`l`, un interrupteur s'active du côté
+    « activé » de son bouton, en arabe aussi.
 
 ## Traductions
 
@@ -272,7 +298,8 @@ bornés dans le test.
 ```
 manifest.json        déclaration du plugin (service + widget de barre)
 Service.qml          notifications, une seule instance par session
-BarWidget.qml        texte de la barre, un exemplaire par écran ; écrit les réglages changés dans le panneau
+BarWidget.qml        texte de la barre, un exemplaire par écran ; écrit les réglages changés dans le panneau,
+                     demande au service la notification d'essai
 Panel.qml            panneau de la journée et vue des réglages
 Language.qml         la langue d'Omarchy, sous la forme qu'attendent les textes de Model
 i18n/                catalogues de traduction, un par langue

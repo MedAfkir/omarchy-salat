@@ -25,7 +25,7 @@ const CATEGORIES = ["zero", "one", "two", "few", "many", "other"]
 // Keys the code builds from a prayer or method key, a section of the
 // settings view or one of a setting's options, rather than writes whole.
 const BUILT_KEYS = new RegExp("^(prayer\\.[a-z]+(\\.short)?|method\\.[a-z0-9]+|settings\\.section\\.[a-z]+"
-  + "|settings\\.(asr|highLatitudeRule|custom\\.isha)\\.[a-zA-Z]+)$")
+  + "|settings\\.(asr|highLatitudeRule|custom\\.isha|display|prayerNames|timeFormat)\\.[a-zA-Z0-9]+)$")
 
 // The placeholders of a string, as Omarchy counts them: %1-style tokens.
 function placeholders(text) {
