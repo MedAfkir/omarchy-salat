@@ -1,0 +1,17 @@
+{
+  "prayer.fajr": "İmsak",
+  "prayer.sunrise": "Güneş",
+  "prayer.dhuhr": "Öğle",
+  "prayer.asr": "İkindi",
+  "prayer.maghrib": "Akşam",
+  "prayer.isha": "Yatsı",
+  "prayer.jumua": "Cuma",
+
+  "prayer.fajr.short": "İms",
+  "prayer.sunrise.short": "Gün",
+  "prayer.dhuhr.short": "Öğl",
+  "prayer.asr.short": "İki",
+  "prayer.maghrib.short": "Akş",
+  "prayer.isha.short": "Yat",
+  "prayer.jumua.short": "Cum"
+}

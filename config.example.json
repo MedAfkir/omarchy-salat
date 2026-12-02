@@ -21,6 +21,8 @@
     "isha": 0
   },
   "display": "both",
+  "prayerNames": "local",
+  "timeFormat": "auto",
   "includeSunrise": true,
   "nowMinutes": 10,
   "notifications": {

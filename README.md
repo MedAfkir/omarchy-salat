@@ -8,7 +8,9 @@ A plugin for [Omarchy 4](https://omarchy.org) that shows the next prayer in
 the bar, the whole day on click, and notifies you when each prayer begins.
 Times are computed on your computer, offline. The interface speaks the
 language chosen in Omarchy: English, French or Arabic (right-to-left), and
-English for the other languages until someone translates it.
+English for the other languages until someone translates it. Prayer names
+also come in Turkish, Indonesian, Malay, Urdu, Persian, Bengali, Uzbek,
+Swahili, Russian and German.
 
 ```
  Asr 15:42 · 1h12
@@ -41,7 +43,11 @@ English for the other languages until someone translates it.
 - **Your language**: the bar, the panel, the notifications and the command
   line follow Omarchy's language and switch with it, without a restart. In
   Arabic, the panel reads right-to-left. Numbers are written the way Omarchy's
-  clock writes them.
+  clock writes them. Prayer names read in your language's words (`Öğle`,
+  `Dzuhur`), in Arabic script, or in the international transliteration
+  (`Dhuhr`), whatever the language. Times are on a 12-hour or 24-hour
+  clock, as your Omarchy region writes them (`2:37 PM` in American
+  English, `14:37` in French), or as you choose.
 
 ## Requirements
 
@@ -123,6 +129,8 @@ back to its default.
 | `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Safety bound when dawn never "begins" (summer, high latitudes) |
 | `offsets` | minutes per prayer, from -60 to 60 | 0 | Manual offset, for example `"isha": 5` |
 | `display` | `both`, `time`, `countdown` | `both` | `Asr 15:42 · 1h12`, `Asr 15:42` or `Asr in 1h12` |
+| `prayerNames` | `local`, `arabic`, `transliteration` | `local` | Prayer names in your language's words, in Arabic script, or as Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha, Jumu'a, whatever the language |
+| `timeFormat` | `auto`, `24h`, `12h` | `auto` | `auto` follows your Omarchy region (`2:37 PM` in American English, `14:37` in French); 12-hour times use the region's AM/PM markers |
 | `includeSunrise` | `true`, `false` | `true` | Show sunrise (the end of Fajr time) as the next event |
 | `nowMinutes` | 0 to 60 | 10 | How long `Asr · now` is shown |
 | `notifications.enabled` | `true`, `false` | `true` | Turn notifications on |
@@ -171,13 +179,21 @@ settings.
    before Omarchy 4 releases of late November 2026) to French, then
    Arabic: within seconds the bar, the tooltip and the panel follow, without
    restarting the shell, and in Arabic the panel reads right-to-left.
+8. Change Omarchy's language to Turkish: the bar reads like
+   `Öğle 13:05 · 1h12`. In English it gives times as `1:05 PM`.
+9. Set `prayerNames` to `arabic`, then `transliteration`, and
+   `timeFormat` to `12h`, then `24h`, in `~/.config/salat/config.json`:
+   the bar, the panel and `omarchy-shell salat today` follow at once.
 
 ## Translations
 
 Every text comes from a catalog in `i18n/`, one flat JSON file per Omarchy
 language code (`en.json`, `fr.json`, `ar.json`; the codes are those of
 `$OMARCHY_PATH/default/i18n/locales.json`). English is the source and the
-fallback: a key missing from a catalog reads in English.
+fallback: a key missing from a catalog reads in English. Two texts do not
+come from the catalogs: the transliterated prayer names (`prayerNames` set
+to `transliteration`), the same in every language, and the AM/PM markers,
+which are those of your Omarchy region.
 
 To add a language, copy `i18n/en.json` to `i18n/<code>.json` and translate the
 values. Keep the placeholders (`%1`, `%2` …) and move them where your
@@ -185,6 +201,11 @@ language needs them. An entry that counts something holds one form per CLDR
 plural category of your language (`one`, `few`, `many`, `other` …). You may
 leave keys out; `npm test` tells you about any key English lacks or any
 placeholder that differs.
+
+Prayer names (the `prayer.*` keys, long and short, Jumu'a included) are the
+one part every catalog has: a catalog may hold them alone, like those of
+Turkish, Indonesian, Malay, Urdu, Persian, Bengali, Uzbek, Swahili, Russian
+and German, and the rest of the interface reads in English.
 
 ## Development
 

@@ -1,0 +1,17 @@
+{
+  "prayer.fajr": "Subuh",
+  "prayer.sunrise": "Terbit",
+  "prayer.dhuhr": "Dzuhur",
+  "prayer.asr": "Ashar",
+  "prayer.maghrib": "Maghrib",
+  "prayer.isha": "Isya",
+  "prayer.jumua": "Jumat",
+
+  "prayer.fajr.short": "Sub",
+  "prayer.sunrise.short": "Ter",
+  "prayer.dhuhr.short": "Dzu",
+  "prayer.asr.short": "Ash",
+  "prayer.maghrib.short": "Mag",
+  "prayer.isha.short": "Isy",
+  "prayer.jumua.short": "Jum"
+}

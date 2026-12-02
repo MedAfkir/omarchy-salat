@@ -7,6 +7,9 @@
 //     (%1, %2 …), and plural entries where English has them, in the plural
 //     categories of its language. It may lack keys: those read in English.
 //   - The catalogs shipped complete (English, French, Arabic) have every key.
+//   - Every catalog has every prayer name, long and short, Jumu'a included,
+//     and no two prayers share a name: the catalogs of languages spoken by
+//     large Muslim communities ship with the prayer names alone.
 
 const assert = require("assert")
 const fs = require("fs")
@@ -15,6 +18,9 @@ const { readCatalog, catalogCodes, pluralCategories } = require("./translations"
 
 const ROOT = path.join(__dirname, "..")
 const COMPLETE = ["en", "fr", "ar"]
+const PRAYER_NAMES_ONLY = ["tr", "id", "ms", "ur", "fa", "bn", "uz", "sw", "ru", "de"]
+const PRAYERS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha", "jumua"]
+const PRAYER_KEYS = PRAYERS.map((p) => `prayer.${p}`).concat(PRAYERS.map((p) => `prayer.${p}.short`))
 const CATEGORIES = ["zero", "one", "two", "few", "many", "other"]
 // Keys the code builds from a prayer or method key rather than writes whole.
 const BUILT_KEYS = /^(prayer\.[a-z]+(\.short)?|method\.[a-z0-9]+)$/
@@ -122,4 +128,18 @@ module.exports = function run(report) {
   }
   for (const code of COMPLETE) assert.ok(codes.includes(code), `i18n/${code}.json ships`)
   report(`catalogs: ${codes.join(", ")}; keys and placeholders match English, ${COMPLETE.join(", ")} complete`)
+
+  // ---- prayer names
+  assert.deepStrictEqual(Object.keys(english).filter((key) => key.startsWith("prayer.")).sort(), PRAYER_KEYS.slice().sort(),
+    "English names every prayer, long and short, and nothing else under prayer.")
+  for (const code of codes) {
+    const catalog = readCatalog(code)
+    assert.deepStrictEqual(PRAYER_KEYS.filter((key) => !(key in catalog)), [], `i18n/${code}.json names every prayer`)
+    for (const suffix of ["", ".short"]) {
+      const names = PRAYERS.map((p) => catalog[`prayer.${p}${suffix}`])
+      assert.strictEqual(new Set(names).size, names.length, `i18n/${code}.json: two prayers share a name (${names.join(", ")})`)
+    }
+  }
+  for (const code of PRAYER_NAMES_ONLY) assert.ok(codes.includes(code), `i18n/${code}.json ships`)
+  report(`prayer names: every catalog names every prayer, long and short, Jumu'a included; ${PRAYER_NAMES_ONLY.join(", ")} ship`)
 }

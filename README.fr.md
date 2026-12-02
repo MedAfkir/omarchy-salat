@@ -9,7 +9,8 @@ prière dans la barre, la journée complète au clic, et vous prévient à l'heu
 de chaque prière. Les horaires sont calculés sur votre ordinateur, sans
 connexion. L'interface parle la langue choisie dans Omarchy : anglais, français
 ou arabe (de droite à gauche), et anglais pour les autres langues en attendant
-une traduction.
+une traduction. Les noms des prières existent aussi en turc, indonésien,
+malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
 
 ```
  Asr 15:42 · 1h12
@@ -44,7 +45,12 @@ une traduction.
 - **Votre langue** : la barre, le panneau, les notifications et la ligne de
   commande suivent la langue d'Omarchy et en changent avec elle, sans
   redémarrage. En arabe, le panneau se lit de droite à gauche. Les nombres
-  s'écrivent comme ceux de l'horloge d'Omarchy.
+  s'écrivent comme ceux de l'horloge d'Omarchy. Les noms des prières se
+  lisent dans les mots de votre langue (`Öğle`, `Dzuhur`), en écriture
+  arabe, ou dans la translittération internationale (`Dhuhr`), quelle que
+  soit la langue. Les heures suivent l'horloge de 12 ou 24 heures de votre
+  région Omarchy (`2:37 PM` en anglais américain, `14:37` en français),
+  ou celle que vous choisissez.
 
 ## Prérequis
 
@@ -126,6 +132,8 @@ invalide reprend sa valeur par défaut.
 | `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Borne de sécurité quand l'aube ne « commence » jamais (été, hautes latitudes) |
 | `offsets` | minutes par prière, de -60 à 60 | 0 | Décalage manuel, par exemple `"isha": 5` |
 | `display` | `both`, `time`, `countdown` | `both` | `Asr 15:42 · 1h12`, `Asr 15:42` ou `Asr dans 1h12` |
+| `prayerNames` | `local`, `arabic`, `transliteration` | `local` | Noms des prières dans les mots de votre langue, en écriture arabe, ou en Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha, Jumu'a quelle que soit la langue |
+| `timeFormat` | `auto`, `24h`, `12h` | `auto` | `auto` suit votre région Omarchy (`14:37` en français, `2:37 PM` en anglais américain) ; les heures sur 12 heures prennent les indicateurs AM/PM de la région |
 | `includeSunrise` | `true`, `false` | `true` | Afficher le Chourouq (fin du temps du Fajr) comme prochaine échéance |
 | `nowMinutes` | 0 à 60 | 10 | Durée de l'affichage `Asr · maintenant` |
 | `notifications.enabled` | `true`, `false` | `true` | Activer les notifications |
@@ -174,13 +182,21 @@ réglages.
    avant les versions d'Omarchy 4 de fin novembre 2026) pour l'anglais, puis
    l'arabe : en quelques secondes la barre, l'infobulle et le panneau suivent,
    sans redémarrer le shell, et en arabe le panneau se lit de droite à gauche.
+8. Passer la langue d'Omarchy en turc : la barre affiche par exemple
+   `Öğle 13:05 · 1h12`. En anglais, les heures s'écrivent `1:05 PM`.
+9. Mettre `prayerNames` à `arabic`, puis `transliteration`, et
+   `timeFormat` à `12h`, puis `24h`, dans `~/.config/salat/config.json` :
+   la barre, le panneau et `omarchy-shell salat today` suivent aussitôt.
 
 ## Traductions
 
 Chaque texte vient d'un catalogue dans `i18n/`, un fichier JSON plat par code
 de langue d'Omarchy (`en.json`, `fr.json`, `ar.json` ; les codes sont ceux de
 `$OMARCHY_PATH/default/i18n/locales.json`). L'anglais est la source et le
-repli : une clé absente d'un catalogue s'affiche en anglais.
+repli : une clé absente d'un catalogue s'affiche en anglais. Deux textes ne
+viennent pas des catalogues : les noms translittérés des prières
+(`prayerNames` à `transliteration`), les mêmes dans toutes les langues, et
+les indicateurs AM/PM, qui sont ceux de votre région Omarchy.
 
 Pour ajouter une langue, copiez `i18n/en.json` en `i18n/<code>.json` et
 traduisez les valeurs. Gardez les emplacements (`%1`, `%2` …) et placez-les là
@@ -188,6 +204,12 @@ où votre langue en a besoin. Une entrée qui compte quelque chose a une forme
 par catégorie de pluriel CLDR de votre langue (`one`, `few`, `many`, `other`
 …). Vous pouvez omettre des clés ; `npm test` signale toute clé que l'anglais
 n'a pas et tout emplacement différent.
+
+Les noms des prières (les clés `prayer.*`, longues et courtes, Jumu'a
+compris) sont la seule partie que chaque catalogue contient : un catalogue
+peut ne contenir qu'eux, comme ceux du turc, de l'indonésien, du malais, de
+l'ourdou, du persan, du bengali, de l'ouzbek, du swahili, du russe et de
+l'allemand, et le reste de l'interface s'affiche alors en anglais.
 
 ## Développement
 
