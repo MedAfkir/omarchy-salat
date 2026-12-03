@@ -8,8 +8,9 @@
 //     categories of its language. It may lack keys: those read in English.
 //   - The catalogs shipped complete (English, French, Arabic) have every key.
 //   - Every catalog has every prayer name, long and short, Jumu'a included,
-//     and no two prayers share a name: the catalogs of languages spoken by
-//     large Muslim communities ship with the prayer names alone.
+//     and the twelve Hijri months, and no two prayers or months share a
+//     name: the catalogs of languages spoken by large Muslim communities ship
+//     with these names alone.
 
 const assert = require("assert")
 const fs = require("fs")
@@ -21,10 +22,12 @@ const COMPLETE = ["en", "fr", "ar"]
 const PRAYER_NAMES_ONLY = ["tr", "id", "ms", "ur", "fa", "bn", "uz", "sw", "ru", "de"]
 const PRAYERS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha", "jumua"]
 const PRAYER_KEYS = PRAYERS.map((p) => `prayer.${p}`).concat(PRAYERS.map((p) => `prayer.${p}.short`))
+const MONTH_KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => `hijri.month.${m}`)
 const CATEGORIES = ["zero", "one", "two", "few", "many", "other"]
-// Keys the code builds from a prayer or method key, a section of the
-// settings view or one of a setting's options, rather than writes whole.
-const BUILT_KEYS = new RegExp("^(prayer\\.[a-z]+(\\.short)?|method\\.[a-z0-9]+|settings\\.section\\.[a-z]+"
+// Keys the code builds from a prayer or method key, a Hijri month's number, a
+// section of the settings view or one of a setting's options, rather than
+// writes whole.
+const BUILT_KEYS = new RegExp("^(prayer\\.[a-z]+(\\.short)?|method\\.[a-z0-9]+|hijri\\.month\\.[0-9]+|settings\\.section\\.[a-z]+"
   + "|settings\\.(asr|highLatitudeRule|custom\\.isha|display|prayerNames|timeFormat)\\.[a-zA-Z0-9]+)$")
 
 // The placeholders of a string, as Omarchy counts them: %1-style tokens.
@@ -144,4 +147,15 @@ module.exports = function run(report) {
   }
   for (const code of PRAYER_NAMES_ONLY) assert.ok(codes.includes(code), `i18n/${code}.json ships`)
   report(`prayer names: every catalog names every prayer, long and short, Jumu'a included; ${PRAYER_NAMES_ONLY.join(", ")} ship`)
+
+  // ---- Hijri months
+  assert.deepStrictEqual(Object.keys(english).filter((key) => key.startsWith("hijri.month.")), MONTH_KEYS,
+    "English names the twelve months, in order, and nothing else under hijri.month.")
+  for (const code of codes) {
+    const catalog = readCatalog(code)
+    assert.deepStrictEqual(MONTH_KEYS.filter((key) => !(key in catalog)), [], `i18n/${code}.json names every month`)
+    const names = MONTH_KEYS.map((key) => catalog[key])
+    assert.strictEqual(new Set(names).size, names.length, `i18n/${code}.json: two months share a name (${names.join(", ")})`)
+  }
+  report("Hijri months: every catalog names the twelve, no two alike")
 }

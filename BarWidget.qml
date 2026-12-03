@@ -22,6 +22,9 @@ BarWidget {
   property var weatherLocation: null
   readonly property var location: Model.effectiveLocation(config, weatherLocation)
   property var day: null
+  // The instant the day was last computed, renewed even without a location:
+  // the panel's dates follow it.
+  property real nowMs: Date.now()
 
   // The texts follow Omarchy's language, live, with the prayer names and the
   // times as the settings want them.
@@ -39,7 +42,9 @@ BarWidget {
   readonly property var verticalLines: Model.barLines(day, tr)
 
   function recompute() {
-    root.day = Model.buildDay(new Date(), root.config, root.location)
+    var now = new Date()
+    root.nowMs = now.getTime()
+    root.day = Model.buildDay(now, root.config, root.location)
   }
 
   function refresh() {

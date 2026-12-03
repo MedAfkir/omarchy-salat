@@ -13,5 +13,18 @@
   "prayer.asr.short": "আসর",
   "prayer.maghrib.short": "মাগ",
   "prayer.isha.short": "এশা",
-  "prayer.jumua.short": "জুমা"
+  "prayer.jumua.short": "জুমা",
+
+  "hijri.month.1": "মুহররম",
+  "hijri.month.2": "সফর",
+  "hijri.month.3": "রবিউল আউয়াল",
+  "hijri.month.4": "রবিউস সানি",
+  "hijri.month.5": "জমাদিউল আউয়াল",
+  "hijri.month.6": "জমাদিউস সানি",
+  "hijri.month.7": "রজব",
+  "hijri.month.8": "শাবান",
+  "hijri.month.9": "রমজান",
+  "hijri.month.10": "শাওয়াল",
+  "hijri.month.11": "জিলকদ",
+  "hijri.month.12": "জিলহজ"
 }

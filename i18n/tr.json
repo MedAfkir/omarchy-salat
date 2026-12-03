@@ -13,5 +13,18 @@
   "prayer.asr.short": "İki",
   "prayer.maghrib.short": "Akş",
   "prayer.isha.short": "Yat",
-  "prayer.jumua.short": "Cum"
+  "prayer.jumua.short": "Cum",
+
+  "hijri.month.1": "Muharrem",
+  "hijri.month.2": "Safer",
+  "hijri.month.3": "Rebiülevvel",
+  "hijri.month.4": "Rebiülahir",
+  "hijri.month.5": "Cemaziyelevvel",
+  "hijri.month.6": "Cemaziyelahir",
+  "hijri.month.7": "Recep",
+  "hijri.month.8": "Şaban",
+  "hijri.month.9": "Ramazan",
+  "hijri.month.10": "Şevval",
+  "hijri.month.11": "Zilkade",
+  "hijri.month.12": "Zilhicce"
 }

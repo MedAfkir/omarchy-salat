@@ -13,5 +13,18 @@
   "prayer.asr.short": "Asr",
   "prayer.maghrib.short": "Sho",
   "prayer.isha.short": "Xuf",
-  "prayer.jumua.short": "Jum"
+  "prayer.jumua.short": "Jum",
+
+  "hijri.month.1": "Muharram",
+  "hijri.month.2": "Safar",
+  "hijri.month.3": "Rabiul avval",
+  "hijri.month.4": "Rabiul oxir",
+  "hijri.month.5": "Jumodul avval",
+  "hijri.month.6": "Jumodul oxir",
+  "hijri.month.7": "Rajab",
+  "hijri.month.8": "Shaʼbon",
+  "hijri.month.9": "Ramazon",
+  "hijri.month.10": "Shavvol",
+  "hijri.month.11": "Zulqaʼda",
+  "hijri.month.12": "Zulhijja"
 }

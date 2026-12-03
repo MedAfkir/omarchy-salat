@@ -23,13 +23,18 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   barre affiche `Asr · maintenant` (en français). Le texte prend la couleur d'alerte du thème
   pendant ces dix minutes et pendant les cinq minutes qui précèdent une prière.
 - **Au clic** : un panneau avec les six horaires du jour (Fajr, Chourouq,
-  Dhohr, Asr, Maghrib, Icha), la prochaine prière en évidence, la date, le lieu
-  et la méthode de calcul. Son en-tête est une fenêtre sur le ciel : nuit,
+  Dhohr, Asr, Maghrib, Icha), la prochaine prière en évidence, les dates
+  grégorienne et hégirienne, le lieu et la méthode de calcul. Son en-tête est une fenêtre sur le ciel : nuit,
   aube, jour ou crépuscule, d'après la hauteur réelle du soleil, indiquée en
   degrés dans un coin. Le jour, le soleil se tient là où il en est de sa
   course, et disparaît derrière le sol en se couchant. La nuit, la lune
   traverse la fenêtre avec sa phase réelle, et les étoiles apparaissent à
   mesure que le ciel s'assombrit.
+- **La date hégirienne** : d'après le calendrier officiel Umm al-Qura
+  d'Arabie saoudite (1924 à 2077), et le calendrier islamique tabulaire en
+  dehors. Si votre pays commence ses mois un ou deux jours avant ou après
+  Umm al-Qura, décalez la date de deux jours au plus dans un sens ou dans
+  l'autre. Les noms des mois sont dans votre langue.
 - **Joumou'a le vendredi** : le vendredi, le Dhohr s'affiche comme Joumou'a
   dans la barre, le panneau, les notifications et la ligne de commande, dans
   votre langue. Si votre mosquée la tient à heure fixe, réglez cette heure :
@@ -40,8 +45,8 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   minutes après le Maghrib), l'école de l'Asr et la règle des hautes
   latitudes ; un tableau des horaires du jour, chacun avec son décalage en
   minutes pour suivre votre mosquée ; une heure fixe pour la Joumou'a ; ce
-  qu'affiche la barre, les noms des prières et l'horloge ; les
-  notifications. Un changement se voit aussitôt dans la barre, le panneau
+  qu'affiche la barre, les noms des prières et l'horloge ; le décalage de la
+  date hégirienne ; les notifications. Un changement se voit aussitôt dans la barre, le panneau
   et les prochaines notifications ; une valeur hors limites est refusée
   avec une explication.
 - **Notifications** : une notification à l'heure de chaque prière, et, si vous
@@ -140,7 +145,7 @@ invalide reprend sa valeur par défaut.
 
 Tous les réglages sauf `location` se changent aussi dans la vue des réglages
 du panneau, qui écrit ce fichier pour vous ; une modification à la main s'y
-affiche. La vue a cinq sections :
+affiche. La vue a six sections :
 
 - Calcul : la méthode, ses angles, l'école de l'Asr, la règle des hautes
   latitudes.
@@ -151,6 +156,8 @@ affiche. La vue a cinq sections :
   activée, l'heure, saisie comme votre horloge l'écrit (`13:30`, `1:30 PM`)
   ou avancée cinq minutes à la fois.
 - Affichage : ce qu'affiche la barre, les noms des prières et l'horloge.
+- Date hégirienne : son décalage, de -2 à +2 jours, en cinq pastilles, et
+  dessous la date qu'il donne aujourd'hui.
 - Notifications, leur interrupteur dans l'en-tête de la section.
   Désactivées, la section le dit et n'affiche rien d'autre. Activées : les
   horaires notifiés, une pastille chacun ; le rappel, aucun ou 5, 10, 15 ou
@@ -187,6 +194,7 @@ ou la pastille sous le curseur (taper un chiffre commence aussi la saisie),
 | `timeFormat` | `auto`, `24h`, `12h` | `auto` | `auto` suit votre région Omarchy (`14:37` en français, `2:37 PM` en anglais américain) ; les heures sur 12 heures prennent les indicateurs AM/PM de la région |
 | `includeSunrise` | `true`, `false` | `true` | Afficher le Chourouq (fin du temps du Fajr) comme prochaine échéance |
 | `nowMinutes` | 0 à 60 | 10 | Durée de l'affichage `Asr · maintenant` |
+| `hijriAdjustment` | -2 à 2 | 0 | Jours ajoutés à la date Umm al-Qura, pour suivre l'observation de la lune de votre pays |
 | `jumua` | `{ "fixed", "time" }` | `false`, `"13:30"` | Quand `fixed` vaut `true`, la Joumou'a du vendredi à `time` (`HH:MM` sur 24 heures) au lieu du Dhohr calculé |
 | `notifications.enabled` | `true`, `false` | `true` | Activer les notifications |
 | `notifications.reminderMinutes` | 0 à 120 | 0 | Rappel avant chaque prière (0 = pas de rappel) |
@@ -290,6 +298,15 @@ réglages.
     ligne du Dhohr dans le tableau Prières montre toujours le Dhohr tel que
     son décalage le déplace. Désactiver l'heure fixe : l'heure calculée
     revient, et l'heure reste dans le fichier pour la prochaine fois.
+13. Le pied du panneau montre la date hégirienne sous la date grégorienne,
+    le même jour que le calendrier Umm al-Qura d'Arabie saoudite, le mois
+    dans votre langue : en français, puis en arabe, puis en turc. Dans la
+    section Date hégirienne de la vue des réglages, choisir +1 puis -2 à la
+    souris, puis avec `h`/`l` : la ligne sous les pastilles et le pied du
+    panneau avancent ou reculent d'autant de jours aussitôt, et
+    `hijriAdjustment` suit dans le fichier. Laisser le panneau ouvert
+    pendant le passage de minuit : les deux dates changent en quelques
+    secondes.
 
 ## Traductions
 
@@ -309,15 +326,17 @@ par catégorie de pluriel CLDR de votre langue (`one`, `few`, `many`, `other`
 n'a pas et tout emplacement différent.
 
 Les noms des prières (les clés `prayer.*`, longues et courtes, Jumu'a
-compris) sont la seule partie que chaque catalogue contient : un catalogue
-peut ne contenir qu'eux, comme ceux du turc, de l'indonésien, du malais, de
+compris) et ceux des mois hégiriens (`hijri.month.1` à `hijri.month.12`)
+sont la seule partie que chaque catalogue contient : un catalogue peut ne
+contenir qu'eux, comme ceux du turc, de l'indonésien, du malais, de
 l'ourdou, du persan, du bengali, de l'ouzbek, du swahili, du russe et de
 l'allemand, et le reste de l'interface s'affiche alors en anglais.
 
 ## Développement
 
-Le moteur (`lib/PrayerTimes.js`) et le modèle (`lib/Model.js`) sont du
-JavaScript pur, testé sous node 18 ou plus récent :
+Le moteur (`lib/PrayerTimes.js`), le calendrier hégirien (`lib/Hijri.js`)
+et le modèle (`lib/Model.js`) sont du JavaScript pur, testé sous node 18 ou
+plus récent :
 
 ```bash
 npm install   # installe adhan-js, la référence des tests
@@ -337,7 +356,12 @@ trois de 2026 : au plus une minute d'écart, et plus de 96 % de résultats
 identiques à la minute près. Seule exception : les nuits d'été où le soleil
 descend à peine sous l'angle de l'Icha (par exemple Lille à 17°). L'horaire y
 devient très sensible et les bibliothèques divergent ; ces cas sont mesurés et
-bornés dans le test.
+bornés dans le test. La date hégirienne est vérifiée sur les débuts du
+Ramadan, les Aïds et les débuts d'année annoncés par l'Arabie saoudite de 1445 à
+1448, et jour par jour sur les calendriers de node lui-même (ICU) : son
+calendrier Umm al-Qura de 1420 à 1450 de l'hégire, où il concorde avec le
+calendrier officiel, et son calendrier tabulaire sur le quart de siècle de
+part et d'autre de la table.
 
 ```
 manifest.json        déclaration du plugin (service + widget de barre)
@@ -348,6 +372,7 @@ Language.qml         la langue d'Omarchy, sous la forme qu'attendent les textes 
 i18n/                catalogues de traduction, un par langue
 lib/Model.js         réglages, journée, ciel, textes, décision des notifications
 lib/PrayerTimes.js   calcul astronomique, interne à Model
+lib/Hijri.js         calendrier hégirien (table Umm al-Qura, tabulaire en dehors), interne à Model
 test/                tests node
 ```
 
@@ -367,7 +392,12 @@ Licence MIT. Position du soleil d'après les coordonnées solaires approchées d
 l'U.S. Naval Observatory ; phase de la lune d'après les plus grands termes de
 *Astronomical Algorithms* de Jean Meeus (chapitre 47). Les règles de calcul (méthodes, Asr, hautes
 latitudes, arrondi) suivent [adhan-js](https://github.com/batoulapps/adhan-js)
-(MIT), qui ne sert qu'aux tests et n'est pas embarqué dans le plugin.
+(MIT), qui ne sert qu'aux tests et n'est pas embarqué dans le plugin. Les
+débuts de mois Umm al-Qura viennent de
+[hijridate](https://github.com/dralshehri/hijridate) (MIT), qui les a vérifiés
+sur les archives du journal Umm al-Qura et le calendrier de la Cité du roi
+Abdulaziz pour la science et la technologie ; l'arithmétique du calendrier
+tabulaire est celle de *Calendrical Calculations* de Reingold et Dershowitz.
 
 L'architecture s'inspire de
 [omarchy-salah-reminder](https://github.com/sifenfisaha/omarchy-salah-reminder)
