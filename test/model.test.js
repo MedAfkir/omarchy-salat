@@ -626,8 +626,8 @@ module.exports = function run(report) {
     assert.doesNotMatch(Model.methodLabel(config({ method }), en), /^method\./, `${method} has an English name`)
 
   assert.strictEqual(Model.noLocationText(en),
-    "No location set.\n\nSet latitude and longitude in ~/.config/salat/config.json, "
-    + "or set Omarchy's weather location:\nomarchy-weather-location --set Paris 48.8566,2.3522")
+    "No location set.\n\nSearch for your city in the settings (the gear below), set latitude and longitude in "
+    + "~/.config/salat/config.json, or set Omarchy's weather location:\nomarchy-weather-location --set Paris 48.8566,2.3522")
   assert.match(Model.noLocationText(fr), /^Aucune position configurée\.\n\n.*~\/\.config\/salat\/config\.json.*\nomarchy-weather-location --set Paris 48\.8566,2\.3522$/s)
   assert.match(Model.noLocationText(ar), /^لم يُحدَّد أي موقع\./)
   report("panel: times, location, method, no location; English, French, Arabic")

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -8,10 +9,12 @@ import "lib/Model.js" as Model
 // The panel that opens on a click in the bar. Two views on one surface:
 //   the day       the next prayer, the day's six times, the Gregorian and
 //                 Hijri dates, the location and the calculation method;
-//   the settings  the calculation settings, a table of the day's times
-//                 with their shifts, Jumu'a's fixed time, the display, the
-//                 Hijri date's adjustment and the notifications, changed
-//                 here and written to the file by the widget;
+//   the settings  the location (Omarchy's weather location, a city searched
+//                 for, coordinates typed), the calculation settings, a
+//                 table of the day's times with their shifts, Jumu'a's
+//                 fixed time, the display, the Hijri date's adjustment and
+//                 the notifications, changed here and written to the file
+//                 by the widget;
 //                 reached from the day view (the gear, Enter or S) and from
 //                 the widget's IPC (settings). Escape goes back to the day.
 //
@@ -19,7 +22,8 @@ import "lib/Model.js" as Model
 // hosts it (hostWidget.day) and the instant it was computed at
 // (hostWidget.nowMs), both renewed every five seconds, and the settings
 // it read from the file (hostWidget.config); a change is applied through
-// Model and written by the widget (hostWidget.saveConfig). Its texts follow
+// Model and written by the widget (hostWidget.saveConfig). The city search
+// is the plugin's only network access, run from here alone. Its texts follow
 // Omarchy's language; for a right-to-left language, KeyboardPanel mirrors the
 // layout.
 Panel {
@@ -105,6 +109,7 @@ Panel {
   function showSettings(fromKeyboard) {
     root.dismissLists()
     root.releaseKeys()
+    root.resetSearch()
     root.problem = null
     root.cursor = 0
     root.chip = 0
@@ -120,11 +125,12 @@ Panel {
     keyCatcher.forceActiveFocus()
   }
 
-  // Closes what the settings view has open, a typed number applied, and
-  // shows the day.
+  // Closes what the settings view has open, a typed number applied, a city
+  // search dropped, and shows the day.
   function leaveSettings() {
     root.dismissLists()
     root.releaseKeys()
+    root.resetSearch()
     root.problem = null
     root.view = "day"
   }
@@ -283,6 +289,135 @@ Panel {
       settingsScroll.contentY = bottom - settingsScroll.height
   }
 
+  // ---------------------------------------------------------------- city search
+  //
+  // Run from the search's line alone, once two characters are typed
+  // (Model.searchCommand), a moment after the last key: never on its own,
+  // never in the background. One search at a time; the text typed meanwhile
+  // is searched for once the one running ends.
+  property string searchText: ""
+  // "idle" until two characters are typed, "searching" while a search runs,
+  // then what the last one found: "found", "none", "offline" or "error"
+  // (Model.searchAnswer).
+  property string searchState: "idle"
+  property var searchPlaces: []
+  // The place Up and Down or the mouse point at, which Enter picks.
+  property int searchIndex: 0
+  // The text the running search is for, and its end: curl's exit code and
+  // its output, which come apart.
+  property string searchRunningText: ""
+  property int searchExit: -1
+  property bool searchOutputDone: false
+
+  // The search's line shows while the search is the location's source.
+  readonly property bool searchShown: root.fields.some(function(field) { return field.kind === "search" })
+  onSearchShownChanged: if (!root.searchShown) root.resetSearch()
+
+  // The search's line is emptied (resetSearch).
+  signal searchCleared()
+
+  // Typed in the search's line: searched for a moment after the last key,
+  // the places found before shown meanwhile; under two characters, nothing
+  // to search for.
+  function searchTyped(text) {
+    root.searchText = text
+    root.searchIndex = 0
+    if (Model.searchCommand(text, root.tr) === null) {
+      searchDelay.stop()
+      root.searchState = "idle"
+      root.searchPlaces = []
+    } else {
+      root.searchState = "searching"
+      searchDelay.restart()
+    }
+  }
+
+  function startSearch() {
+    var command = Model.searchCommand(root.searchText, root.tr)
+    if (command === null || searchProcess.running || root.searchRunningText !== "") return
+    root.searchState = "searching"
+    root.searchRunningText = root.searchText
+    root.searchExit = -1
+    root.searchOutputDone = false
+    searchProcess.command = command
+    searchProcess.running = true
+  }
+
+  // Once the search has exited and its output is read: what it found, if
+  // the text is still the one it was for. Text typed since is searched for
+  // once the process is gone (settleSearch).
+  function endSearch() {
+    if (root.searchRunningText === "" || root.searchExit < 0 || !root.searchOutputDone) return
+    var searched = root.searchRunningText
+    root.searchRunningText = ""
+    if (searched !== root.searchText) return
+    var answer = Model.searchAnswer(root.searchExit, searchOutput.text)
+    root.searchState = answer.status
+    root.searchPlaces = answer.places
+    root.searchIndex = 0
+  }
+
+  // The search's process gone: its end settled, a part of it that never
+  // came taken as a failed search; then the text typed meanwhile searched
+  // for, unless a moment after a key is still to come.
+  function settleSearch() {
+    if (searchProcess.running) return
+    if (root.searchRunningText !== "") {
+      if (root.searchExit < 0) root.searchExit = 1
+      root.searchOutputDone = true
+      root.endSearch()
+    }
+    if (root.searchState === "searching" && !searchDelay.running) root.startSearch()
+  }
+
+  // The search's line emptied, its places gone, a search running stopped
+  // and forgotten.
+  function resetSearch() {
+    searchDelay.stop()
+    root.searchRunningText = ""
+    root.searchExit = -1
+    root.searchOutputDone = false
+    if (searchProcess.running) searchProcess.running = false
+    root.searchText = ""
+    root.searchState = "idle"
+    root.searchPlaces = []
+    root.searchIndex = 0
+    root.searchCleared()
+  }
+
+  // A place picked: the location in use, written by the widget; the search
+  // is done with, and the keys go back to the cursor.
+  function pickPlace(place) {
+    if (!place) return
+    root.applyResult(Model.pickPlace(root.config, place))
+    root.resetSearch()
+    root.releaseKeys()
+    keyCatcher.forceActiveFocus()
+  }
+
+  Timer {
+    id: searchDelay
+    interval: 400
+    onTriggered: root.startSearch()
+  }
+
+  Process {
+    id: searchProcess
+    stdout: StdioCollector {
+      id: searchOutput
+      waitForEnd: true
+      onStreamFinished: {
+        root.searchOutputDone = true
+        root.endSearch()
+      }
+    }
+    onExited: function(exitCode) {
+      root.searchExit = exitCode
+      root.endSearch()
+    }
+    onRunningChanged: if (!running) Qt.callLater(root.settleSearch)
+  }
+
   KeyboardPanel {
     id: panel
     anchorItem: root.anchorItem
@@ -319,6 +454,8 @@ Panel {
           return
         }
         // A digit typed on a number or time field starts typing it there.
+        // Not a letter on the city search: the panel keeps h, j, k, l and x
+        // for itself, so Enter, Space or a click open the search's line.
         var row = fieldRepeater.itemAt(root.cursor)
         if (row && row.isTyped && Model.startsNumber(t)) row.startEditing(t)
       }
@@ -916,6 +1053,10 @@ Panel {
               // A number, or a time of day (Jumu'a's): typed in a field.
               readonly property bool isTyped: field !== null && (field.kind === "number" || field.kind === "time") && !isShift
               readonly property bool isTime: field !== null && field.kind === "time"
+              // A latitude or a longitude, "-33.8688": a wider field.
+              readonly property bool isCoordinate: field !== null && field.kind === "number" && field.section === "location"
+              // The city search: its line, and the places found under it.
+              readonly property bool isSearch: field !== null && field.kind === "search"
               // A choice among two options takes buttons, among more a list.
               readonly property bool isButtons: field !== null && field.kind === "choice" && !isPresets
                 && field.options.length <= 2
@@ -940,6 +1081,8 @@ Panel {
               function activate() {
                 if (row.isTyped) {
                   row.startEditing("")
+                } else if (row.isSearch) {
+                  row.startSearching()
                 } else if (row.isList) {
                   listControl.open()
                 } else if (row.isChips) {
@@ -981,11 +1124,28 @@ Panel {
                 if (commit) root.setField(row.field.path, typed)
               }
 
+              // Types in the search's line, after what is there.
+              function startSearching() {
+                root.takeField(row.index)
+                searchControl.forceActiveFocus()
+                searchControl.cursorPosition = searchControl.text.length
+              }
+
+              // The keys back to the cursor, the text and the places found
+              // left as they are, for the mouse.
+              function stopSearching() {
+                if (root.editingPath === "location.search") root.editingPath = ""
+                keyCatcher.forceActiveFocus()
+              }
+
               Connections {
                 target: root
                 function onDismissLists() {
                   listControl.close()
                   row.stopEditing(true, false)
+                }
+                function onSearchCleared() {
+                  searchControl.text = ""
                 }
               }
 
@@ -1197,7 +1357,7 @@ Panel {
 
                   TextField {
                     id: numberControl
-                    width: row.isTime ? Style.space(84) : Style.space(64)
+                    width: row.isTime || row.isCoordinate ? Style.space(84) : Style.space(64)
                     text: row.shownValue
                     horizontalAlignment: TextInput.AlignHCenter
                     inputMethodHints: row.isTime ? Qt.ImhPreferNumbers : Qt.ImhFormattedNumbersOnly
@@ -1236,6 +1396,119 @@ Panel {
                     color: root.dim
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
+                  }
+                }
+              }
+
+              // The city search: its line across the panel, what it says as
+              // it goes, and the places found, a row each, the region and the
+              // country after the name. While the line is typed in, Up and
+              // Down walk the places and Enter picks one; Escape or Tab give
+              // the keys back, the places staying for the mouse.
+              Column {
+                width: parent.width
+                spacing: Style.space(4)
+                visible: row.isSearch
+
+                TextField {
+                  id: searchControl
+                  width: parent.width
+                  placeholderText: row.isSearch ? row.label : ""
+                  inputMethodHints: Qt.ImhNoPredictiveText
+                  hasCursor: row.hasCursor && row.isSearch
+                  foreground: root.fg
+                  font.family: root.fontFamily
+                  // A row rebuilt keeps the text being searched for.
+                  Component.onCompleted: text = root.searchText
+                  onHoveredChanged: if (hovered) root.pointAt(row.index)
+                  onTextEdited: root.searchTyped(text)
+                  onActiveFocusChanged: {
+                    if (activeFocus && row.field) {
+                      root.takeField(row.index)
+                      root.editingPath = row.field.path
+                    } else if (root.editingPath === "location.search") {
+                      root.editingPath = ""
+                    }
+                  }
+                  Keys.onPressed: function(event) {
+                    if (event.key === Qt.Key_Down) {
+                      root.searchIndex = Math.max(0, Math.min(root.searchPlaces.length - 1, root.searchIndex + 1))
+                    } else if (event.key === Qt.Key_Up) {
+                      root.searchIndex = Math.max(0, root.searchIndex - 1)
+                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                      if (root.searchPlaces.length > 0) root.pickPlace(root.searchPlaces[root.searchIndex])
+                    } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                      row.stopSearching()
+                    } else {
+                      return
+                    }
+                    event.accepted = true
+                  }
+                }
+
+                Text {
+                  width: parent.width
+                  visible: text !== ""
+                  wrapMode: Text.Wrap
+                  textFormat: Text.PlainText
+                  text: row.isSearch ? Model.searchStatusText(root.searchState, root.searchText, root.tr) : ""
+                  color: root.searchState === "offline" || root.searchState === "error" ? root.accent : root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.bodySmall
+                }
+
+                Repeater {
+                  model: row.isSearch ? root.searchPlaces : []
+
+                  CursorSurface {
+                    id: placeRow
+                    required property var modelData
+                    required property int index
+                    readonly property var place: Model.placeText(modelData, root.tr)
+
+                    width: parent.width
+                    height: placeName.implicitHeight + Style.space(8)
+                    hasCursor: index === root.searchIndex && (searchControl.activeFocus || row.hasCursor)
+                    foreground: root.fg
+
+                    Text {
+                      id: placeName
+                      anchors.left: parent.left
+                      anchors.leftMargin: Style.space(8)
+                      anchors.verticalCenter: parent.verticalCenter
+                      width: Math.min(implicitWidth, parent.width * 0.6)
+                      textFormat: Text.PlainText
+                      text: placeRow.place.name
+                      color: root.fg
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body
+                      elide: Text.ElideRight
+                    }
+
+                    Text {
+                      anchors.left: placeName.right
+                      anchors.leftMargin: Style.space(8)
+                      anchors.right: parent.right
+                      anchors.rightMargin: Style.space(8)
+                      anchors.baseline: placeName.baseline
+                      textFormat: Text.PlainText
+                      text: placeRow.place.details
+                      color: root.dim
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.bodySmall
+                      elide: Text.ElideRight
+                    }
+
+                    MouseArea {
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      cursorShape: Qt.PointingHandCursor
+                      onEntered: {
+                        root.pointAt(row.index)
+                        root.searchIndex = placeRow.index
+                      }
+                      onClicked: root.pickPlace(placeRow.modelData)
+                    }
                   }
                 }
               }

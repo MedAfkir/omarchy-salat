@@ -9,7 +9,8 @@ import "lib/Model.js" as Model
 // plugin translation mechanism, which follows the language chosen in Omarchy
 // and falls back to English key by key, and writes numbers the way Omarchy's
 // clock writes them. It also carries the Arabic catalog, whatever the
-// language, and the clock of Omarchy's format locale. It is rebuilt whenever
+// language, the clock of Omarchy's format locale, and Omarchy's language
+// code, which the city search asks for place names in. It is rebuilt whenever
 // the language, a catalog or the number format changes, so every binding
 // that hands it to Model re-renders on a language switch, without a restart.
 //
@@ -48,6 +49,7 @@ QtObject {
     tn: function(key, count) { return root.catalogs.tn(key, count) },
     number: function(value, decimals) { return I18n.formatNumber(value, decimals) },
     arabic: Model.catalogLookup(root.arabicCatalog.text()),
+    language: I18n.language,
     clock: {
       pattern: root.formatLocale.timeFormat(Locale.ShortFormat),
       am: root.formatLocale.amText,

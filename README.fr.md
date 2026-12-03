@@ -40,7 +40,9 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   votre langue. Si votre mosquée la tient à heure fixe, réglez cette heure :
   elle remplace le Dhohr du vendredi, et seulement celui-là.
 - **Réglages dans le panneau** : l'engrenage en bas du panneau (ou Entrée,
-  ou `S`) ouvre sa vue des réglages : la méthode de calcul, des angles
+  ou `S`) ouvre sa vue des réglages : la position (la position météo
+  d'Omarchy, une ville recherchée par son nom, ou des coordonnées) ; la
+  méthode de calcul, des angles
   personnalisés (Fajr, et Icha par son angle ou par un nombre fixe de
   minutes après le Maghrib), l'école de l'Asr et la règle des hautes
   latitudes ; un tableau des horaires du jour, chacun avec son décalage en
@@ -53,9 +55,12 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   l'activez, un rappel quelques minutes avant ; vous choisissez les prières
   notifiées, Chourouq compris. Le mode Ne pas déranger est respecté : une
   notification retenue reste dans l'historique.
-- **Hors ligne et discret** : aucun appel réseau. La position vient de vos
-  réglages ou de la position météo d'Omarchy, jamais d'une géolocalisation par
-  adresse IP.
+- **Hors ligne et discret** : les horaires sont calculés sur votre
+  ordinateur. Le seul accès réseau est la recherche de ville, et seulement
+  quand vous tapez le nom d'une ville dans la vue des réglages : ce que vous
+  tapez part chez Open-Meteo, rien d'autre, et jamais en arrière-plan. La
+  position vient de vos réglages ou de la position météo d'Omarchy, jamais
+  d'une géolocalisation par adresse IP.
 - **Méthodes de calcul** : Musulmans de France à 12° (par défaut), Ligue
   islamique mondiale, ISNA, Égypte, Karachi, Umm al-Qura, Koweït, Qatar, Dubaï,
   Diyanet, ou des angles personnalisés. Asr chaféite ou hanafite. Un décalage en
@@ -123,16 +128,32 @@ par `omarchy-shell io.github.medafkir.salat toggle`.
 
 ## Régler la position
 
-Deux possibilités, au choix :
+Dans la vue des réglages du panneau (l'engrenage), la section Position
+propose trois sources, en pastilles :
 
-1. **La position météo d'Omarchy**, partagée avec le widget météo :
+1. **Météo** : la position météo d'Omarchy, partagée avec le widget météo,
+   par défaut. Réglez-la depuis le panneau météo d'Omarchy, ou :
 
    ```bash
    omarchy-weather-location --set "Paris" 48.8566,2.3522
    ```
 
-2. **Les réglages du plugin**, prioritaires sur la météo : renseignez
-   `location` dans `~/.config/salat/config.json` (voir plus bas).
+2. **Recherche** : tapez le nom de votre ville (deux lettres au moins) ; les
+   lieux trouvés s'affichent avec leur région et leur pays, dans la langue
+   d'Omarchy, pour distinguer les homonymes. Choisissez-en un à la souris, ou
+   avec les flèches haut et bas puis Entrée : son nom et ses coordonnées sont
+   enregistrés. La recherche envoie à
+   [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api) (gratuit, sans
+   clé) ce que vous tapez, et rien d'autre ; c'est le seul accès réseau du
+   plugin. Hors connexion, elle le dit.
+
+3. **Coordonnées** : saisissez votre latitude et votre longitude, en degrés
+   (sud et ouest en négatif), comme votre langue écrit les nombres.
+
+Une ville trouvée ou des coordonnées saisies passent avant la position
+météo. Sous les pastilles, la vue affiche la position utilisée et d'où elle
+vient. Les coordonnées peuvent aussi s'écrire à la main dans `location` dans
+`~/.config/salat/config.json` (voir plus bas).
 
 Sans position, la barre affiche `Salat` et le panneau explique quoi faire.
 
@@ -143,10 +164,13 @@ modifications s'appliquent immédiatement, sans redémarrage. Un exemple complet
 est dans [`config.example.json`](config.example.json). Une valeur absente ou
 invalide reprend sa valeur par défaut.
 
-Tous les réglages sauf `location` se changent aussi dans la vue des réglages
-du panneau, qui écrit ce fichier pour vous ; une modification à la main s'y
-affiche. La vue a six sections :
+Tous les réglages se changent aussi dans la vue des réglages du panneau,
+qui écrit ce fichier pour vous ; une modification à la main s'y affiche. La
+vue a sept sections :
 
+- Position : d'où elle vient (la position météo d'Omarchy, une ville
+  recherchée, ou des coordonnées), et dessous la position utilisée (voir
+  [Régler la position](#régler-la-position)).
 - Calcul : la méthode, ses angles, l'école de l'Asr, la règle des hautes
   latitudes.
 - Prières : un tableau des horaires du jour, Chourouq compris, chacun avec
@@ -176,14 +200,16 @@ la valeur (l'option suivante, un demi-degré, une minute, cinq minutes pour
 l'heure de la Joumou'a ; vers le côté où le bouton d'un interrupteur est
 activé, il s'active, dans l'autre sens il se désactive) ou parcourent les
 pastilles des horaires notifiés, Entrée ou Espace saisit un nombre ou une
-heure, ouvre une liste, passe à l'option suivante, bascule un interrupteur
-ou la pastille sous le curseur (taper un chiffre commence aussi la saisie),
-Échap revient à la journée, et Tab passe au panneau voisin. Dans une langue écrite de droite à gauche, la vue est en miroir, et
-`h`/`l` avec elle : `h` va vers + (à gauche dans ce cas).
+heure, ouvre une liste ou la recherche de ville, passe à l'option suivante,
+bascule un interrupteur ou la pastille sous le curseur (taper un chiffre
+commence aussi la saisie), Échap revient à la journée, et Tab passe au panneau voisin. Dans une langue écrite de droite à gauche, la vue est en miroir, et
+`h`/`l` avec elle : `h` va vers + (à gauche dans ce cas). Dans la recherche
+de ville, les flèches haut et bas parcourent les lieux trouvés, Entrée en
+choisit un, et Échap ou Tab rendent les touches à la vue.
 
 | Clé | Valeurs | Par défaut | Rôle |
 |---|---|---|---|
-| `location` | `{ "name", "latitude", "longitude" }` | vide | Votre position ; vide = position météo d'Omarchy |
+| `location` | `{ "source", "name", "latitude", "longitude" }` ; `source` : `omarchy`, `search`, `coordinates` | `omarchy`, vide | Votre position : la position météo d'Omarchy, une ville trouvée par la recherche, ou des coordonnées saisies. Des coordonnées complètes servent quelle que soit la source ; sans elles, la position météo d'Omarchy |
 | `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `kuwait`, `qatar`, `dubai`, `turkey`, `custom` | `france12` | Méthode de calcul |
 | `custom` | `{ "fajrAngle", "ishaAngle", "ishaInterval" }` | 12°, 12°, 0 | Angles utilisés quand `method` vaut `custom` ; `ishaInterval` (minutes après le Maghrib) remplace l'angle de l'Icha s'il est supérieur à 0 |
 | `asr` | `shafi`, `hanafi` | `shafi` | Calcul de l'Asr |
@@ -307,6 +333,24 @@ réglages.
     `hijriAdjustment` suit dans le fichier. Laisser le panneau ouvert
     pendant le passage de minuit : les deux dates changent en quelques
     secondes.
+14. Dans un terminal, surveiller les requêtes de la recherche de ville :
+    `while sleep 0.2; do pgrep -af 'geocoding-api.*count=10'; done`.
+    Redémarrer le shell, attendre quelques secondes, ouvrir le panneau et sa
+    vue des réglages : rien ne s'affiche. Dans la section Position, Météo
+    choisi, la ligne sous les pastilles nomme la position météo d'Omarchy.
+    Choisir Recherche et taper `P` : toujours rien, et une indication dit
+    ce qui sera envoyé. Taper `Paris` : une requête s'affiche,
+    « Recherche… », puis les lieux nommés Paris avec leur région et leur
+    pays. Choisir Paris, Texas avec les flèches et Entrée : les horaires de
+    la barre changent aussitôt, la ligne sous les pastilles dit « Position
+    utilisée : Paris · 33,661 ; -95,556 », et `location` le contient dans
+    le fichier. Couper le réseau (`nmcli networking off`) et chercher de
+    nouveau : la vue dit que la recherche est injoignable, et rien d'autre
+    ne change ; rétablir le réseau. Choisir Coordonnées, saisir une latitude
+    et une longitude : les horaires suivent ; taper `91` : c'est refusé
+    avec une explication. Choisir Météo : la position météo d'Omarchy sert de
+    nouveau. En anglais et en arabe, les lieux sont nommés dans cette
+    langue, la vue en miroir en arabe.
 
 ## Traductions
 
@@ -367,10 +411,11 @@ part et d'autre de la table.
 manifest.json        déclaration du plugin (service + widget de barre)
 Service.qml          notifications, une seule instance par session
 BarWidget.qml        texte de la barre, un exemplaire par écran ; écrit les réglages changés dans le panneau
-Panel.qml            panneau de la journée et vue des réglages
+Panel.qml            panneau de la journée et vue des réglages ; lance la recherche de ville, seul accès réseau
 Language.qml         la langue d'Omarchy, sous la forme qu'attendent les textes de Model
 i18n/                catalogues de traduction, un par langue
-lib/Model.js         réglages, journée, ciel, textes, décision des notifications
+lib/Model.js         réglages, position, journée, ciel, textes, commande et réponses de la recherche de ville,
+                     décision des notifications
 lib/PrayerTimes.js   calcul astronomique, interne à Model
 lib/Hijri.js         calendrier hégirien (table Umm al-Qura, tabulaire en dehors), interne à Model
 test/                tests node
@@ -408,4 +453,5 @@ d'Omarchy.
 
 D'autres plugins d'horaires de prière existent pour Omarchy, notamment
 [omaprayers](https://github.com/salemsayed/omaprayers). Salat se distingue par
-l'absence de tout accès réseau et de toute dépendance.
+un calcul entièrement hors ligne, un accès réseau réservé à la recherche de
+ville que vous tapez, et l'absence de toute dépendance.

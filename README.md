@@ -38,7 +38,9 @@ Swahili, Russian and German.
   mosque holds it at a fixed time, set that time: it replaces Friday's Dhuhr,
   and only Friday's.
 - **Settings in the panel**: the gear at the bottom of the panel (or Enter,
-  or `S`) opens its settings view: the calculation method, custom angles
+  or `S`) opens its settings view: the location (Omarchy's weather
+  location, a city searched for by name, or coordinates); the calculation
+  method, custom angles
   (Fajr, and Isha by its angle or a fixed number of minutes after Maghrib),
   the Asr school and the high-latitude rule; a table of the day's times, each
   with its shift in minutes to match your mosque; a fixed Jumu'a time; what
@@ -50,8 +52,11 @@ Swahili, Russian and German.
   it on, a reminder a few minutes before; you choose which prayers notify,
   Sunrise included. Do Not Disturb is respected: a held-back notification
   stays in the history.
-- **Offline and private**: no network access. The location comes from your
-  settings or from Omarchy's weather location, never from IP geolocation.
+- **Offline and private**: the times are computed on your computer. The only
+  network access is the city search, and only while you type a city's name
+  in the settings view: what you type goes to Open-Meteo, nothing else, and
+  never in the background. The location comes from your settings or from
+  Omarchy's weather location, never from IP geolocation.
 - **Calculation methods**: Muslims of France at 12° (the default), Muslim
   World League, ISNA, Egypt, Karachi, Umm al-Qura, Kuwait, Qatar, Dubai,
   Diyanet, or custom angles. Shafi'i or Hanafi Asr. A per-prayer offset in
@@ -118,16 +123,31 @@ shortcut runs `omarchy-shell salat.horaires toggle`, change it to
 
 ## Setting the location
 
-Two options:
+In the panel's settings view (the gear), the Location section offers three
+sources, as chips:
 
-1. **Omarchy's weather location**, shared with the weather widget:
+1. **Weather**: Omarchy's weather location, shared with the weather widget,
+   the default. Set it from Omarchy's weather panel, or:
 
    ```bash
    omarchy-weather-location --set "Paris" 48.8566,2.3522
    ```
 
-2. **The plugin's settings**, which take priority over the weather location:
-   fill in `location` in `~/.config/salat/config.json` (see below).
+2. **Search**: type your city's name (two letters at least); the places
+   found are listed with their region and country, in Omarchy's language, so
+   that namesakes can be told apart. Pick one with the mouse, or with the up
+   and down arrows and Enter: its name and coordinates are saved. The search
+   asks [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api) (free, no
+   key) for what you type, and nothing else; it is the plugin's only network
+   access. Offline, it says so.
+
+3. **Coordinates**: type your latitude and longitude, in degrees (south and
+   west negative), as your language writes numbers.
+
+A city found or coordinates typed take priority over the weather location.
+Under the chips, the view shows the location in use and where it comes from.
+Coordinates can also be written by hand in `location` in
+`~/.config/salat/config.json` (see below).
 
 Without a location, the bar shows `Salat` and the panel explains what to do.
 
@@ -138,10 +158,13 @@ immediately, without a restart. A complete example is in
 [`config.example.json`](config.example.json). A missing or invalid value falls
 back to its default.
 
-Every setting but `location` can also be changed in the panel's settings
-view, which writes this file for you; an edit by hand shows in the view. The
-view has six sections:
+Every setting can also be changed in the panel's settings view, which
+writes this file for you; an edit by hand shows in the view. The view has
+seven sections:
 
+- Location: where it comes from (Omarchy's weather location, a city searched
+  for, or coordinates), and under it the location in use (see
+  [Setting the location](#setting-the-location)).
 - Calculation: the method, its angles, the Asr school, the high-latitude
   rule.
 - Prayers: a table of the day's times, Sunrise included, each with its shift
@@ -168,14 +191,16 @@ move between the fields, `h`/`l` or the left and right arrows change the value
 (the next option, half a degree, a minute, five minutes for Jumu'a's time;
 toward the switch's knob when on turns a switch on, the other way off) or
 walk the chips of the times that notify, Enter or Space types a number or a
-time, opens a list, takes the next option, turns a switch over or toggles
-the chip under the cursor (typing a digit starts the number or the time
-too), Escape goes back to the day, and Tab moves to the neighbouring panel. In a right-to-left language the view is mirrored, and
-`h`/`l` with it: `h` steps toward + (on the left there).
+time, opens a list or the city search, takes the next option, turns a
+switch over or toggles the chip under the cursor (typing a digit starts
+the number or the time too), Escape goes back to the day, and Tab moves to the neighbouring panel. In a right-to-left language the view is mirrored, and
+`h`/`l` with it: `h` steps toward + (on the left there). In the city
+search, the up and down arrows walk the places found, Enter picks one, and
+Escape or Tab gives the keys back to the view.
 
 | Key | Values | Default | Purpose |
 |---|---|---|---|
-| `location` | `{ "name", "latitude", "longitude" }` | empty | Your location; empty = Omarchy's weather location |
+| `location` | `{ "source", "name", "latitude", "longitude" }`; `source`: `omarchy`, `search`, `coordinates` | `omarchy`, empty | Your location: Omarchy's weather location, a city found by the search, or coordinates typed. Complete coordinates are used whatever the source; without them, Omarchy's weather location |
 | `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `kuwait`, `qatar`, `dubai`, `turkey`, `custom` | `france12` | Calculation method |
 | `custom` | `{ "fajrAngle", "ishaAngle", "ishaInterval" }` | 12°, 12°, 0 | Angles used when `method` is `custom`; `ishaInterval` (minutes after Maghrib) replaces the Isha angle when greater than 0 |
 | `asr` | `shafi`, `hanafi` | `shafi` | Asr calculation |
@@ -289,6 +314,23 @@ settings.
     `h`/`l`: the line under the chips and the footer move by as many days
     at once, and `hijriAdjustment` in the file follows. Leave the panel open
     across midnight: both dates turn within seconds.
+14. In a terminal, watch for the city search's requests:
+    `while sleep 0.2; do pgrep -af 'geocoding-api.*count=10'; done`.
+    Restart the shell, wait for a few ticks, open the panel and its settings
+    view: nothing shows. In the Location section, with Weather chosen, the
+    line under the chips names Omarchy's weather location. Choose Search and
+    type `P`: still nothing, and a hint says what will be sent. Type
+    `Paris`: one request shows, "Searching…", then the places named Paris
+    with their region and country. Pick Paris, Texas with the arrows and
+    Enter: the bar's times move at once, the line under the chips says
+    "In use: Paris · 33.661, -95.556", and `location` in the file holds it.
+    Turn the network off (`nmcli networking off`) and search again: the
+    view says the search cannot be reached, and nothing else changes; turn
+    it back on. Choose Coordinates, type a latitude and a longitude: the
+    times follow; type `91`: it is refused with an explanation. Choose
+    Weather: Omarchy's weather location is in use again. In French and in
+    Arabic, the places are named in that language, the view mirrored in
+    Arabic.
 
 ## Translations
 
@@ -346,10 +388,11 @@ century on either side of the table.
 manifest.json        plugin declaration (service + bar widget)
 Service.qml          notifications, a single instance per session
 BarWidget.qml        bar text, one copy per monitor; writes the settings changed in the panel
-Panel.qml            day panel and its settings view
+Panel.qml            day panel and its settings view; runs the city search, the only network access
 Language.qml         Omarchy's language, as Model's texts take it
 i18n/                translation catalogs, one per language
-lib/Model.js         settings, day of prayers, sky, texts, notification decisions
+lib/Model.js         settings, location, day of prayers, sky, texts, city search's command and answers,
+                     notification decisions
 lib/PrayerTimes.js   astronomical engine, internal to Model
 lib/Hijri.js         Hijri calendar (Umm al-Qura table, tabular outside), internal to Model
 test/                node tests
@@ -385,4 +428,5 @@ resynchronisation) follows the code of Omarchy's built-in clock.
 
 Other prayer-time plugins exist for Omarchy, notably
 [omaprayers](https://github.com/salemsayed/omaprayers). Salat differs by
-making no network access and needing no dependencies.
+computing everything offline, reaching the network only for a city search
+you type, and needing no dependencies.
