@@ -476,8 +476,10 @@ Panel {
             visible: shows
             width: radius * 4
             height: width
-            x: skyWindow.fromStart(centerFromStart) - width / 2
-            y: centerY - height / 2
+            // On whole pixels: its lit part is a painted image, which a
+            // fraction of a pixel would blur.
+            x: Math.round(skyWindow.fromStart(centerFromStart) - width / 2)
+            y: Math.round(centerY - height / 2)
 
             Rectangle {
               anchors.fill: parent
@@ -493,35 +495,33 @@ Panel {
               color: Qt.rgba(root.moonColor.r, root.moonColor.g, root.moonColor.b, 0.13)
             }
 
-            Shape {
+            // Painted rather than a Shape: Qt's curve renderer leaves stray
+            // pixels along the terminator.
+            Canvas {
               anchors.fill: parent
-              preferredRendererType: Shape.CurveRenderer
+              readonly property var look: [width, height, moon.radius, moon.terminatorRadius,
+                moon.litRight, moon.crescent, root.moonColor, moon.visible]
+              onLookChanged: requestPaint()
 
-              ShapePath {
-                fillColor: root.moonColor
-                strokeColor: "transparent"
-
-                // The limb: from the top, round the lit side, to the bottom
-                // (angles clockwise from 3 o'clock).
-                PathAngleArc {
-                  centerX: moon.width / 2
-                  centerY: moon.height / 2
-                  radiusX: moon.radius
-                  radiusY: moon.radius
-                  startAngle: -90
-                  sweepAngle: moon.litRight ? 180 : -180
-                }
-
+              onPaint: {
+                var ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+                var cx = width / 2
+                var cy = height / 2
+                var r = moon.radius
+                // The terminator's half-width, signed toward the side it
+                // bulges to; k draws a quarter ellipse with a cubic curve.
+                var t = moon.terminatorRadius * (moon.crescent === moon.litRight ? 1 : -1)
+                var k = 0.5522847498
+                ctx.fillStyle = root.moonColor
+                ctx.beginPath()
+                // The limb: from the top, round the lit side, to the bottom.
+                ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, !moon.litRight)
                 // The terminator: from the bottom back to the top.
-                PathAngleArc {
-                  moveToStart: false
-                  centerX: moon.width / 2
-                  centerY: moon.height / 2
-                  radiusX: moon.terminatorRadius
-                  radiusY: moon.radius
-                  startAngle: 90
-                  sweepAngle: moon.crescent === moon.litRight ? -180 : 180
-                }
+                ctx.bezierCurveTo(cx + t * k, cy + r, cx + t, cy + r * k, cx + t, cy)
+                ctx.bezierCurveTo(cx + t, cy - r * k, cx + t * k, cy - r, cx, cy - r)
+                ctx.closePath()
+                ctx.fill()
               }
             }
           }
@@ -571,8 +571,10 @@ Panel {
           // The ground's gentle curve along the horizon, behind which the
           // sun sets; drawn from the start edge, so mirrored with the rest in
           // a right-to-left language. Points go across as fractions of the
-          // width and rise in sevenths of the hill's height.
-          Shape {
+          // width and rise in sevenths of the hill's height. Painted rather
+          // than a Shape: on a curve this flat, Qt's curve renderer fills a
+          // few pixels above the crest.
+          Canvas {
             id: hills
             function across(fraction) { return skyWindow.fromStart(fraction * hills.width) }
             function rise(sevenths) { return skyWindow.hill * (1 - sevenths / 7) }
@@ -581,27 +583,22 @@ Panel {
             anchors.right: parent.right
             y: ground.y - skyWindow.hill
             height: skyWindow.hill + 1
-            preferredRendererType: Shape.CurveRenderer
+            readonly property var look: [width, height, skyWindow.hill, skyWindow.mirrored,
+              root.ground, skyWindow.visible]
+            onLookChanged: requestPaint()
 
-            ShapePath {
-              fillColor: root.ground
-              strokeColor: "transparent"
-              startX: hills.across(0)
-              startY: hills.rise(0)
-
-              PathCubic {
-                control1X: hills.across(0.17); control1Y: hills.rise(5)
-                control2X: hills.across(0.32); control2Y: hills.rise(-1)
-                x: hills.across(0.51); y: hills.rise(3)
-              }
-              PathCubic {
-                control1X: hills.across(0.69); control1Y: hills.rise(7)
-                control2X: hills.across(0.81); control2Y: hills.rise(6)
-                x: hills.across(1); y: hills.rise(1)
-              }
-              PathLine { x: hills.across(1); y: hills.height }
-              PathLine { x: hills.across(0); y: hills.height }
-              PathLine { x: hills.across(0); y: hills.rise(0) }
+            onPaint: {
+              var ctx = getContext("2d")
+              ctx.clearRect(0, 0, width, height)
+              ctx.fillStyle = root.ground
+              ctx.beginPath()
+              ctx.moveTo(across(0), rise(0))
+              ctx.bezierCurveTo(across(0.17), rise(5), across(0.32), rise(-1), across(0.51), rise(3))
+              ctx.bezierCurveTo(across(0.69), rise(7), across(0.81), rise(6), across(1), rise(1))
+              ctx.lineTo(across(1), height)
+              ctx.lineTo(across(0), height)
+              ctx.closePath()
+              ctx.fill()
             }
           }
 
