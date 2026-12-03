@@ -9,8 +9,9 @@ import "lib/Model.js" as Model
 //   the day       the next prayer, the day's six times, the date, the
 //                 location and the calculation method;
 //   the settings  the calculation settings, a table of the day's times
-//                 with their shifts, the display and the notifications,
-//                 changed here and written to the file by the widget;
+//                 with their shifts, Jumu'a's fixed time, the display and
+//                 the notifications, changed here and written to the file
+//                 by the widget;
 //                 reached from the day view (the gear, Enter or S) and from
 //                 the widget's IPC (settings). Escape goes back to the day.
 //
@@ -202,8 +203,9 @@ Panel {
       root.hostWidget.saveConfig(result.config)
   }
 
+  // A time typed reads with the clock's AM/PM markers.
   function setField(path, value) {
-    root.applyResult(Model.applySetting(root.config, path, value))
+    root.applyResult(Model.applySetting(root.config, path, value, root.tr))
   }
 
   // h or l on the cursor's field: its value a step down or up, or, on a row
@@ -312,9 +314,9 @@ Panel {
           if (t === "s" || t === "S") root.showSettings(true)
           return
         }
-        // A number typed on a number field starts typing it there.
+        // A digit typed on a number or time field starts typing it there.
         var row = fieldRepeater.itemAt(root.cursor)
-        if (row && row.isNumber && Model.startsNumber(t)) row.startEditing(t)
+        if (row && row.isTyped && Model.startsNumber(t)) row.startEditing(t)
       }
 
       Column {
@@ -686,7 +688,7 @@ Panel {
           color: root.faint
         }
 
-        // ---- The day's six times.
+        // ---- The day's six times; on Fridays, Jumu'a in Dhuhr's place.
         Column {
           width: parent.width
           spacing: Style.space(2)
@@ -717,7 +719,7 @@ Panel {
                 anchors.leftMargin: Style.space(10)
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
-                text: Model.label(row.modelData.key, root.tr)
+                text: Model.label(row.modelData.name, root.tr)
                 color: row.textColor
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.subtitle
@@ -730,7 +732,7 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: text !== ""
                 textFormat: Text.PlainText
-                text: Model.arabicName(row.modelData.key, root.tr)
+                text: Model.arabicName(row.modelData.name, root.tr)
                 color: row.isNextRow ? row.textColor : root.faint
                 font.pixelSize: Style.font.body
               }
@@ -899,7 +901,9 @@ Panel {
               // The reminder: its presets as chips across the panel, and a
               // line on when it comes.
               readonly property bool isPresets: field !== null && field.path === "notifications.reminderMinutes"
-              readonly property bool isNumber: field !== null && field.kind === "number" && !isShift
+              // A number, or a time of day (Jumu'a's): typed in a field.
+              readonly property bool isTyped: field !== null && (field.kind === "number" || field.kind === "time") && !isShift
+              readonly property bool isTime: field !== null && field.kind === "time"
               // A choice among two options takes buttons, among more a list.
               readonly property bool isButtons: field !== null && field.kind === "choice" && !isPresets
                 && field.options.length <= 2
@@ -922,7 +926,7 @@ Panel {
               // Enter or Space on the field; nothing on a shift, which − and
               // + step, as h and l do.
               function activate() {
-                if (row.isNumber) {
+                if (row.isTyped) {
                   row.startEditing("")
                 } else if (row.isList) {
                   listControl.open()
@@ -1153,12 +1157,12 @@ Panel {
                 }
               }
 
-              // A number: its label at the start, the field and its unit at
-              // the end.
+              // A number or a time: its label at the start, the field and its
+              // unit at the end; a time, "1:30 PM", takes a wider field.
               Item {
                 width: parent.width
                 height: numberControl.implicitHeight
-                visible: row.isNumber
+                visible: row.isTyped
 
                 Text {
                   anchors.left: parent.left
@@ -1181,10 +1185,10 @@ Panel {
 
                   TextField {
                     id: numberControl
-                    width: Style.space(64)
+                    width: row.isTime ? Style.space(84) : Style.space(64)
                     text: row.shownValue
                     horizontalAlignment: TextInput.AlignHCenter
-                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    inputMethodHints: row.isTime ? Qt.ImhPreferNumbers : Qt.ImhFormattedNumbersOnly
                     hasCursor: row.hasCursor
                     foreground: root.fg
                     font.family: root.fontFamily

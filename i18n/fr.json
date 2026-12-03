@@ -77,6 +77,8 @@
   "settings.highLatitudeRule.middleOfTheNight": "Milieu de la nuit",
   "settings.highLatitudeRule.seventhOfTheNight": "Septième de la nuit",
   "settings.highLatitudeRule.twilightAngle": "Angle du crépuscule",
+  "settings.jumua.fixed": "Heure fixe au lieu de %1",
+  "settings.jumua.time": "Heure le vendredi",
   "settings.display": "La barre affiche",
   "settings.display.both": "L'heure et le compte à rebours",
   "settings.display.time": "L'heure",
@@ -103,6 +105,7 @@
   "settings.problem.number": "%1 : entrez un nombre de %2 à %3.",
   "settings.problem.whole": "%1 : entrez un nombre entier de %2 à %3.",
   "settings.problem.choice": "%1 : choisissez l'une des options.",
+  "settings.problem.time": "%1 : entrez une heure, par exemple %2.",
 
   "notification.time.headline": "%1 · %2",
   "notification.time.prayer": "C'est l'heure de la prière.",

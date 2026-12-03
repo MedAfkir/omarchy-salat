@@ -29,14 +29,18 @@ Swahili, Russian and German.
   sun stands where it is in its course, and sinks behind the ground as it sets.
   At night the moon crosses the window with its real phase, and stars come out
   as the sky darkens.
+- **Jumu'a on Fridays**: on Fridays, Dhuhr is shown as Jumu'a in the bar, the
+  panel, the notifications and the command line, in your language. If your
+  mosque holds it at a fixed time, set that time: it replaces Friday's Dhuhr,
+  and only Friday's.
 - **Settings in the panel**: the gear at the bottom of the panel (or Enter,
   or `S`) opens its settings view: the calculation method, custom angles
   (Fajr, and Isha by its angle or a fixed number of minutes after Maghrib),
   the Asr school and the high-latitude rule; a table of the day's times, each
-  with its shift in minutes to match your mosque; what the bar shows, the
-  prayer names and the clock; the notifications. A change shows in the bar,
-  the panel and the next notifications at once; a value out of range is
-  refused with an explanation.
+  with its shift in minutes to match your mosque; a fixed Jumu'a time; what
+  the bar shows, the prayer names and the clock; the notifications. A change
+  shows in the bar, the panel and the next notifications at once; a value
+  out of range is refused with an explanation.
 - **Notifications**: a notification when each prayer begins and, if you turn
   it on, a reminder a few minutes before; you choose which prayers notify,
   Sunrise included. Do Not Disturb is respected: a held-back notification
@@ -131,13 +135,16 @@ back to its default.
 
 Every setting but `location` can also be changed in the panel's settings
 view, which writes this file for you; an edit by hand shows in the view. The
-view has four sections:
+view has five sections:
 
 - Calculation: the method, its angles, the Asr school, the high-latitude
   rule.
 - Prayers: a table of the day's times, Sunrise included, each with its shift
   (− / +, a minute at a time) and the time it gives, so a shift shows where
   it is set.
+- Jumu'a: a fixed time instead of Dhuhr's, for Fridays; while it is on, the
+  time, typed as your clock writes it (`13:30`, `1:30 PM`) or moved five
+  minutes at a time.
 - Display: what the bar shows, the prayer names and the clock.
 - Notifications, their switch in the section's header. Off, the section says
   so and shows nothing else. On: the times that notify, a chip each; the
@@ -151,12 +158,12 @@ notifications are off, but Do Not Disturb still holds it back.
 
 In the settings view, from the keyboard: `j`/`k` or the up and down arrows
 move between the fields, `h`/`l` or the left and right arrows change the value
-(the next option, half a degree, a minute; toward the switch's knob when on
-turns a switch on, the other way off) or walk the chips of the times that
-notify, Enter or Space types a number, opens a list, takes the next option,
-turns a switch over or toggles the chip under the cursor (typing a digit
-starts the number too), Escape goes back to the day, and Tab moves to the
-neighbouring panel. In a right-to-left language the view is mirrored, and
+(the next option, half a degree, a minute, five minutes for Jumu'a's time;
+toward the switch's knob when on turns a switch on, the other way off) or
+walk the chips of the times that notify, Enter or Space types a number or a
+time, opens a list, takes the next option, turns a switch over or toggles
+the chip under the cursor (typing a digit starts the number or the time
+too), Escape goes back to the day, and Tab moves to the neighbouring panel. In a right-to-left language the view is mirrored, and
 `h`/`l` with it: `h` steps toward + (on the left there).
 
 | Key | Values | Default | Purpose |
@@ -172,6 +179,7 @@ neighbouring panel. In a right-to-left language the view is mirrored, and
 | `timeFormat` | `auto`, `24h`, `12h` | `auto` | `auto` follows your Omarchy region (`2:37 PM` in American English, `14:37` in French); 12-hour times use the region's AM/PM markers |
 | `includeSunrise` | `true`, `false` | `true` | Show sunrise (the end of Fajr time) as the next event |
 | `nowMinutes` | 0 to 60 | 10 | How long `Asr · now` is shown |
+| `jumua` | `{ "fixed", "time" }` | `false`, `"13:30"` | When `fixed` is `true`, Jumu'a on Fridays at `time` (24-hour `HH:MM`) instead of the computed Dhuhr |
 | `notifications.enabled` | `true`, `false` | `true` | Turn notifications on |
 | `notifications.reminderMinutes` | 0 to 120 | 0 | Reminder before each prayer (0 = no reminder) |
 | `notifications.prayers` | `true`/`false` per prayer | all but `sunrise` | Prayers that notify |
@@ -256,6 +264,16 @@ settings.
     Arabic, `h`/`l` with it. `omarchy-shell salat test` sends a notification
     in the current language, saying it is a test; with the prayer names set
     to Arabic it names the prayer in Arabic.
+12. On a Friday morning, the bar, the tooltip, the panel's header and list and
+    `omarchy-shell salat today` say Jumu'a where they said Dhuhr the day
+    before, in French and Arabic too, and in each prayer-name style. In the
+    settings view's Jumu'a section, turn the fixed time on: its time shows,
+    on your clock; type `13:15` (or `1:15 PM`), step it with `h`/`l`: the
+    bar and the day's list take it at once, and Jumu'a is announced at that
+    time, not at the computed Dhuhr. Type `25:00`: it is refused with an
+    explanation. The Prayers table's Dhuhr row still shows Dhuhr as its
+    shift moves it. Turn the fixed time off: the computed time comes back,
+    and the time stays in the file for next time.
 
 ## Translations
 

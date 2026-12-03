@@ -25,6 +25,10 @@
   "timeFormat": "auto",
   "includeSunrise": true,
   "nowMinutes": 10,
+  "jumua": {
+    "fixed": false,
+    "time": "13:30"
+  },
   "notifications": {
     "enabled": true,
     "reminderMinutes": 0,

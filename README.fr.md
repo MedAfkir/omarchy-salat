@@ -30,15 +30,20 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   course, et disparaît derrière le sol en se couchant. La nuit, la lune
   traverse la fenêtre avec sa phase réelle, et les étoiles apparaissent à
   mesure que le ciel s'assombrit.
+- **Joumou'a le vendredi** : le vendredi, le Dhohr s'affiche comme Joumou'a
+  dans la barre, le panneau, les notifications et la ligne de commande, dans
+  votre langue. Si votre mosquée la tient à heure fixe, réglez cette heure :
+  elle remplace le Dhohr du vendredi, et seulement celui-là.
 - **Réglages dans le panneau** : l'engrenage en bas du panneau (ou Entrée,
   ou `S`) ouvre sa vue des réglages : la méthode de calcul, des angles
   personnalisés (Fajr, et Icha par son angle ou par un nombre fixe de
   minutes après le Maghrib), l'école de l'Asr et la règle des hautes
   latitudes ; un tableau des horaires du jour, chacun avec son décalage en
-  minutes pour suivre votre mosquée ; ce qu'affiche la barre, les noms des
-  prières et l'horloge ; les notifications. Un changement se voit aussitôt
-  dans la barre, le panneau et les prochaines notifications ; une valeur
-  hors limites est refusée avec une explication.
+  minutes pour suivre votre mosquée ; une heure fixe pour la Joumou'a ; ce
+  qu'affiche la barre, les noms des prières et l'horloge ; les
+  notifications. Un changement se voit aussitôt dans la barre, le panneau
+  et les prochaines notifications ; une valeur hors limites est refusée
+  avec une explication.
 - **Notifications** : une notification à l'heure de chaque prière, et, si vous
   l'activez, un rappel quelques minutes avant ; vous choisissez les prières
   notifiées, Chourouq compris. Le mode Ne pas déranger est respecté : une
@@ -135,13 +140,16 @@ invalide reprend sa valeur par défaut.
 
 Tous les réglages sauf `location` se changent aussi dans la vue des réglages
 du panneau, qui écrit ce fichier pour vous ; une modification à la main s'y
-affiche. La vue a quatre sections :
+affiche. La vue a cinq sections :
 
 - Calcul : la méthode, ses angles, l'école de l'Asr, la règle des hautes
   latitudes.
 - Prières : un tableau des horaires du jour, Chourouq compris, chacun avec
   son décalage (− / +, minute par minute) et l'heure qu'il donne, pour voir
   l'effet d'un décalage là où on le règle.
+- Joumou'a : une heure fixe au lieu de celle du Dhohr, pour le vendredi ;
+  activée, l'heure, saisie comme votre horloge l'écrit (`13:30`, `1:30 PM`)
+  ou avancée cinq minutes à la fois.
 - Affichage : ce qu'affiche la barre, les noms des prières et l'horloge.
 - Notifications, leur interrupteur dans l'en-tête de la section.
   Désactivées, la section le dit et n'affiche rien d'autre. Activées : les
@@ -157,13 +165,13 @@ la retient quand même.
 
 Dans la vue des réglages, au clavier : `j`/`k` ou les flèches haut et bas
 passent d'un champ à l'autre, `h`/`l` ou les flèches gauche et droite changent
-la valeur (l'option suivante, un demi-degré, une minute ; vers le côté où
-le bouton d'un interrupteur est activé, il s'active, dans l'autre sens il se
-désactive) ou parcourent les pastilles des horaires notifiés, Entrée ou
-Espace saisit un nombre, ouvre une liste, passe à l'option suivante, bascule
-un interrupteur ou la pastille sous le curseur (taper un chiffre commence
-aussi la saisie), Échap revient à la journée, et Tab passe au panneau
-voisin. Dans une langue écrite de droite à gauche, la vue est en miroir, et
+la valeur (l'option suivante, un demi-degré, une minute, cinq minutes pour
+l'heure de la Joumou'a ; vers le côté où le bouton d'un interrupteur est
+activé, il s'active, dans l'autre sens il se désactive) ou parcourent les
+pastilles des horaires notifiés, Entrée ou Espace saisit un nombre ou une
+heure, ouvre une liste, passe à l'option suivante, bascule un interrupteur
+ou la pastille sous le curseur (taper un chiffre commence aussi la saisie),
+Échap revient à la journée, et Tab passe au panneau voisin. Dans une langue écrite de droite à gauche, la vue est en miroir, et
 `h`/`l` avec elle : `h` va vers + (à gauche dans ce cas).
 
 | Clé | Valeurs | Par défaut | Rôle |
@@ -179,6 +187,7 @@ voisin. Dans une langue écrite de droite à gauche, la vue est en miroir, et
 | `timeFormat` | `auto`, `24h`, `12h` | `auto` | `auto` suit votre région Omarchy (`14:37` en français, `2:37 PM` en anglais américain) ; les heures sur 12 heures prennent les indicateurs AM/PM de la région |
 | `includeSunrise` | `true`, `false` | `true` | Afficher le Chourouq (fin du temps du Fajr) comme prochaine échéance |
 | `nowMinutes` | 0 à 60 | 10 | Durée de l'affichage `Asr · maintenant` |
+| `jumua` | `{ "fixed", "time" }` | `false`, `"13:30"` | Quand `fixed` vaut `true`, la Joumou'a du vendredi à `time` (`HH:MM` sur 24 heures) au lieu du Dhohr calculé |
 | `notifications.enabled` | `true`, `false` | `true` | Activer les notifications |
 | `notifications.reminderMinutes` | 0 à 120 | 0 | Rappel avant chaque prière (0 = pas de rappel) |
 | `notifications.prayers` | `true`/`false` par prière | tout sauf `sunrise` | Prières notifiées |
@@ -270,6 +279,17 @@ réglages.
     miroir en arabe, `h`/`l` avec elle. `omarchy-shell salat test` envoie une
     notification dans la langue courante, qui dit que c'est un essai ; avec
     les noms des prières en arabe, elle nomme la prière en arabe.
+12. Un vendredi matin, la barre, l'infobulle, l'en-tête et la liste du
+    panneau et `omarchy-shell salat today` disent Joumou'a là où ils
+    disaient Dhohr la veille, en arabe aussi, et dans chaque style de noms.
+    Dans la section Joumou'a de la vue des réglages, activer l'heure fixe :
+    son heure s'affiche, sur votre horloge ; taper `13:15` (ou `1:15 PM`),
+    la faire avancer avec `h`/`l` : la barre et la liste du jour la prennent
+    aussitôt, et la Joumou'a est annoncée à cette heure, pas à celle du
+    Dhohr calculé. Taper `25:00` : c'est refusé avec une explication. La
+    ligne du Dhohr dans le tableau Prières montre toujours le Dhohr tel que
+    son décalage le déplace. Désactiver l'heure fixe : l'heure calculée
+    revient, et l'heure reste dans le fichier pour la prochaine fois.
 
 ## Traductions
 
