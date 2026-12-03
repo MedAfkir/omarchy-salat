@@ -13,5 +13,18 @@
   "prayer.asr.short": "Asa",
   "prayer.maghrib.short": "Mag",
   "prayer.isha.short": "Isy",
-  "prayer.jumua.short": "Jum"
+  "prayer.jumua.short": "Jum",
+
+  "hijri.month.1": "Muharram",
+  "hijri.month.2": "Safar",
+  "hijri.month.3": "Rabiulawal",
+  "hijri.month.4": "Rabiulakhir",
+  "hijri.month.5": "Jamadilawal",
+  "hijri.month.6": "Jamadilakhir",
+  "hijri.month.7": "Rejab",
+  "hijri.month.8": "Syaaban",
+  "hijri.month.9": "Ramadan",
+  "hijri.month.10": "Syawal",
+  "hijri.month.11": "Zulkaedah",
+  "hijri.month.12": "Zulhijjah"
 }

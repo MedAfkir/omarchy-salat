@@ -13,5 +13,18 @@
   "prayer.asr.short": "Asr",
   "prayer.maghrib.short": "Mag",
   "prayer.isha.short": "Isch",
-  "prayer.jumua.short": "Fre"
+  "prayer.jumua.short": "Fre",
+
+  "hijri.month.1": "Muharram",
+  "hijri.month.2": "Safar",
+  "hijri.month.3": "Rabi al-Awwal",
+  "hijri.month.4": "Rabi ath-Thani",
+  "hijri.month.5": "Dschumada al-Ula",
+  "hijri.month.6": "Dschumada al-Achira",
+  "hijri.month.7": "Radschab",
+  "hijri.month.8": "Schaban",
+  "hijri.month.9": "Ramadan",
+  "hijri.month.10": "Schawwal",
+  "hijri.month.11": "Dhu l-Qada",
+  "hijri.month.12": "Dhu l-Hiddscha"
 }

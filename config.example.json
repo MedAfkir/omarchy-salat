@@ -25,6 +25,7 @@
   "timeFormat": "auto",
   "includeSunrise": true,
   "nowMinutes": 10,
+  "hijriAdjustment": 0,
   "jumua": {
     "fixed": false,
     "time": "13:30"

@@ -486,7 +486,8 @@ module.exports = function run(report) {
     + "English, French, Arabic")
 
   // ---- the whole view: the calculation settings, then Jumu'a's fixed time
-  // (test/jumua.test.js), then the display, then the notifications: their
+  // (test/jumua.test.js), then the display, then the Hijri date's adjustment
+  // (test/hijri.test.js), then the notifications: their
   // switch, the times that notify (one field, a chip per time) and the
   // reminder; each with its value as the settings stand, the defaults to
   // start with. With notifications off, their switch alone. No test button:
@@ -503,14 +504,15 @@ module.exports = function run(report) {
     ["display", "nowMinutes", "number", 10],
     ["display", "prayerNames", "choice", "local"],
     ["display", "timeFormat", "choice", "auto"],
+    ["hijri", "hijriAdjustment", "choice", 0],
     ["notifications", "notifications.enabled", "switch", true],
     ["notifications", "notifications.prayers", "switches",
       { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true }],
     ["notifications", "notifications.reminderMinutes", "choice", 0]])
-  assert.deepStrictEqual(viewed(silent).slice(calculationCount + 6), [["notifications", "notifications.enabled", "switch", false]],
+  assert.deepStrictEqual(viewed(silent).slice(calculationCount + 7), [["notifications", "notifications.enabled", "switch", false]],
     "notifications off: their switch alone")
-  assert.deepStrictEqual(viewed(Model.cycleSetting(silent, "notifications.enabled").config).slice(calculationCount + 6),
-    viewed(located).slice(calculationCount + 6), "on again: the rest back, as it was")
+  assert.deepStrictEqual(viewed(Model.cycleSetting(silent, "notifications.enabled").config).slice(calculationCount + 7),
+    viewed(located).slice(calculationCount + 7), "on again: the rest back, as it was")
   const setting = (config, path) => Model.settingsFields(config).find((f) => f.path === path)
   assert.deepStrictEqual(setting(start, "display").options, ["both", "time", "countdown"])
   assert.deepStrictEqual(setting(start, "prayerNames").options, ["local", "arabic", "transliteration"])
@@ -536,10 +538,10 @@ module.exports = function run(report) {
   // minutes brought within the bounds.
   const handEdited = Model.parseConfig(JSON.stringify({
     display: "countdown", includeSunrise: false, nowMinutes: 90, prayerNames: "arabic", timeFormat: "12h",
-    notifications: { enabled: true, reminderMinutes: 500, prayers: { fajr: false, sunrise: true } }
+    hijriAdjustment: -4, notifications: { enabled: true, reminderMinutes: 500, prayers: { fajr: false, sunrise: true } }
   }))
   assert.deepStrictEqual(viewed(handEdited).slice(calculationCount).map((f) => f[3]),
-    [false, "countdown", false, 60, "arabic", "12h", true,
+    [false, "countdown", false, 60, "arabic", "12h", -2, true,
       { fajr: false, sunrise: true, dhuhr: true, asr: true, maghrib: true, isha: true }, 120])
   assert.strictEqual(setting(Model.parseConfig('{"nowMinutes": -5, "notifications": {"reminderMinutes": -5}}'),
     "nowMinutes").value, 0)
@@ -547,7 +549,7 @@ module.exports = function run(report) {
     "notifications.reminderMinutes").value, 0)
   for (const config of [start, silent, handEdited])
     assert.ok(Model.settingsFields(config).every((f) => f.path !== "notifications.test"), "no test button")
-  report("the whole view: calculation, Jumu'a, display, notifications; off, their switch alone; the times that notify as "
+  report("the whole view: calculation, Jumu'a, display, Hijri date, notifications; off, their switch alone; the times that notify as "
     + "one field of chips; no test button; defaults and hand edits, within the bounds")
 
   // ---- the display's and the notifications' texts: labels, values as the
@@ -558,14 +560,17 @@ module.exports = function run(report) {
   assert.deepStrictEqual(shownAfter(start, en), [
     ["Bar shows", "Time and countdown", ""], ["Count down to Sunrise", "", ""], ["“Now” in the bar", "10", "min"],
     ["Prayer names", "Interface language", ""], ["Time format", "Automatic", ""],
+    ["Shift to match your country", "0", "days"],
     ["Send notifications", "", ""], ["Notify for", "", ""], ["Reminder before each prayer", "None", "min"]])
   assert.deepStrictEqual(shownAfter(handEdited, fr), [
     ["La barre affiche", "Le compte à rebours", ""], ["Compte à rebours jusqu'au Chourouq", "", ""],
     ["« Maintenant » dans la barre", "60", "min"], ["Noms des prières", "Arabe", ""], ["Format de l'heure", "12 heures", ""],
+    ["Décalage selon votre pays", "-2", "jours"],
     ["Envoyer des notifications", "", ""], ["Prières notifiées", "", ""], ["Rappel avant chaque prière", "120", "min"]])
   assert.deepStrictEqual(shownAfter(handEdited, ar), [
     ["يعرض الشريط", "العد التنازلي", ""], ["العد التنازلي حتى الشروق", "", ""], ["«الآن» في الشريط", "60", "د"],
     ["أسماء الصلوات", "العربية", ""], ["تنسيق الوقت", "12 ساعة", ""],
+    ["تعديل ليوافق بلدك", "-2", "أيام"],
     ["إرسال الإشعارات", "", ""], ["الصلوات المُنبَّه لها", "", ""], ["تذكير قبل كل صلاة", "120", "د"]])
   // A chip reads the time's name, in the style the settings choose.
   const chips = (config, tr) => setting(config, "notifications.prayers").options

@@ -6,17 +6,18 @@ import qs.Ui
 import "lib/Model.js" as Model
 
 // The panel that opens on a click in the bar. Two views on one surface:
-//   the day       the next prayer, the day's six times, the date, the
-//                 location and the calculation method;
+//   the day       the next prayer, the day's six times, the Gregorian and
+//                 Hijri dates, the location and the calculation method;
 //   the settings  the calculation settings, a table of the day's times
-//                 with their shifts, Jumu'a's fixed time, the display and
-//                 the notifications, changed here and written to the file
-//                 by the widget;
+//                 with their shifts, Jumu'a's fixed time, the display, the
+//                 Hijri date's adjustment and the notifications, changed
+//                 here and written to the file by the widget;
 //                 reached from the day view (the gear, Enter or S) and from
 //                 the widget's IPC (settings). Escape goes back to the day.
 //
 // It has no data of its own: it reads the day computed by the widget that
-// hosts it (hostWidget.day), recomputed every five seconds, and the settings
+// hosts it (hostWidget.day) and the instant it was computed at
+// (hostWidget.nowMs), both renewed every five seconds, and the settings
 // it read from the file (hostWidget.config); a change is applied through
 // Model and written by the widget (hostWidget.saveConfig). Its texts follow
 // Omarchy's language; for a right-to-left language, KeyboardPanel mirrors the
@@ -36,7 +37,8 @@ Panel {
 
   readonly property var day: hostWidget ? hostWidget.day : null
   readonly property var config: hostWidget ? hostWidget.config : Model.defaults()
-  readonly property real nowMs: day ? day.now.getTime() : Date.now()
+  // Renewed with the day, location or not: the dates turn at midnight.
+  readonly property real nowMs: hostWidget ? hostWidget.nowMs : Date.now()
 
   // Omarchy's language, with the prayer names and the times as the settings
   // want them.
@@ -72,6 +74,8 @@ Panel {
   // writes dates.
   readonly property string dateLine: new Date(nowMs)
     .toLocaleDateString(Qt.locale(Commons.I18n.formatLocale), tr.t("panel.dateFormat"))
+  // And its Hijri date, the settings' adjustment applied.
+  readonly property string hijriLine: Model.hijriText(new Date(nowMs), config, tr)
 
   function isNext(row) {
     return day !== null && day.next !== null && day.next.dayOffset === 0 && day.next.key === row.key
@@ -770,7 +774,8 @@ Panel {
           color: root.faint
         }
 
-        // ---- Footer: date, location, method; the gear opens the settings.
+        // ---- Footer: the dates, Gregorian then Hijri, the location, the
+        // method; the gear opens the settings.
         Item {
           width: parent.width
           height: Math.max(footer.implicitHeight, settingsButton.height)
@@ -789,6 +794,16 @@ Panel {
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.bodySmall
+            }
+
+            Text {
+              width: parent.width
+              textFormat: Text.PlainText
+              text: root.hijriLine
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              elide: Text.ElideRight
             }
 
             Text {
@@ -898,9 +913,9 @@ Panel {
               // The notifications' switch rides their section's header;
               // with notifications off, a line says so under it.
               readonly property bool isHeaderSwitch: field !== null && field.path === "notifications.enabled"
-              // The reminder: its presets as chips across the panel, and a
-              // line on when it comes.
-              readonly property bool isPresets: field !== null && field.path === "notifications.reminderMinutes"
+              // A choice among presets, the reminder or the Hijri date's
+              // adjustment: chips across the panel, and a line under them.
+              readonly property bool isPresets: field !== null && field.presets === true
               // A number, or a time of day (Jumu'a's): typed in a field.
               readonly property bool isTyped: field !== null && (field.kind === "number" || field.kind === "time") && !isShift
               readonly property bool isTime: field !== null && field.kind === "time"
@@ -1341,7 +1356,7 @@ Panel {
                 }
               }
 
-              // Over a row of chips, the times that notify or the reminder's
+              // Over a row of chips, the times that notify or a choice's
               // presets: their label, with the presets' unit.
               Text {
                 width: parent.width
@@ -1388,9 +1403,10 @@ Panel {
                 }
               }
 
-              // The reminder: its presets as chips (a reminder set by hand in
-              // the file among them), and when it comes for the next time
-              // that notifies.
+              // A choice's presets as chips (a reminder set by hand in the
+              // file among them), and the line under them: when the reminder
+              // comes for the next time that notifies, the Hijri date the
+              // adjustment gives today.
               Column {
                 width: parent.width
                 spacing: Style.space(6)
@@ -1414,7 +1430,7 @@ Panel {
                   visible: text !== ""
                   wrapMode: Text.Wrap
                   textFormat: Text.PlainText
-                  text: row.isPresets ? Model.reminderPreview(root.day, root.config, root.tr) : ""
+                  text: row.isPresets ? Model.fieldNote(row.field, new Date(root.nowMs), root.day, root.config, root.tr) : ""
                   color: root.dim
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.bodySmall

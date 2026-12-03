@@ -13,5 +13,18 @@
   "prayer.asr.short": "عصر",
   "prayer.maghrib.short": "مغرب",
   "prayer.isha.short": "عشا",
-  "prayer.jumua.short": "جمعه"
+  "prayer.jumua.short": "جمعه",
+
+  "hijri.month.1": "محرم",
+  "hijri.month.2": "صفر",
+  "hijri.month.3": "ربیع‌الاول",
+  "hijri.month.4": "ربیع‌الثانی",
+  "hijri.month.5": "جمادی‌الاول",
+  "hijri.month.6": "جمادی‌الثانی",
+  "hijri.month.7": "رجب",
+  "hijri.month.8": "شعبان",
+  "hijri.month.9": "رمضان",
+  "hijri.month.10": "شوال",
+  "hijri.month.11": "ذی‌القعده",
+  "hijri.month.12": "ذی‌الحجه"
 }

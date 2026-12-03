@@ -13,5 +13,18 @@
   "prayer.asr.short": "Аср",
   "prayer.maghrib.short": "Маг",
   "prayer.isha.short": "Иша",
-  "prayer.jumua.short": "Джу"
+  "prayer.jumua.short": "Джу",
+
+  "hijri.month.1": "Мухаррам",
+  "hijri.month.2": "Сафар",
+  "hijri.month.3": "Раби аль-авваль",
+  "hijri.month.4": "Раби ас-сани",
+  "hijri.month.5": "Джумада аль-уля",
+  "hijri.month.6": "Джумада ас-сани",
+  "hijri.month.7": "Раджаб",
+  "hijri.month.8": "Шаабан",
+  "hijri.month.9": "Рамадан",
+  "hijri.month.10": "Шавваль",
+  "hijri.month.11": "Зуль-када",
+  "hijri.month.12": "Зуль-хиджа"
 }

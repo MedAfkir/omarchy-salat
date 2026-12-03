@@ -23,12 +23,16 @@ Swahili, Russian and German.
   shows `Asr · now`. The text takes the theme's alert color
   during those ten minutes and during the five minutes before a prayer.
 - **On click**: a panel with the day's six times (Fajr, Sunrise, Dhuhr, Asr,
-  Maghrib, Isha), the next prayer highlighted, the date, the location and the
-  calculation method. Its header is a window on the sky: night, dawn, day or
+  Maghrib, Isha), the next prayer highlighted, the Gregorian and Hijri dates,
+  the location and the calculation method. Its header is a window on the sky: night, dawn, day or
   dusk, from the sun's real altitude, shown in degrees in a corner. By day the
   sun stands where it is in its course, and sinks behind the ground as it sets.
   At night the moon crosses the window with its real phase, and stars come out
   as the sky darkens.
+- **The Hijri date**: from the official Umm al-Qura calendar of Saudi Arabia
+  (1924 to 2077), and from the tabular Islamic calendar outside it. If your
+  country starts its months a day or two before or after Umm al-Qura, shift
+  the date by up to two days either way. Month names come in your language.
 - **Jumu'a on Fridays**: on Fridays, Dhuhr is shown as Jumu'a in the bar, the
   panel, the notifications and the command line, in your language. If your
   mosque holds it at a fixed time, set that time: it replaces Friday's Dhuhr,
@@ -38,7 +42,8 @@ Swahili, Russian and German.
   (Fajr, and Isha by its angle or a fixed number of minutes after Maghrib),
   the Asr school and the high-latitude rule; a table of the day's times, each
   with its shift in minutes to match your mosque; a fixed Jumu'a time; what
-  the bar shows, the prayer names and the clock; the notifications. A change
+  the bar shows, the prayer names and the clock; the Hijri date's
+  adjustment; the notifications. A change
   shows in the bar, the panel and the next notifications at once; a value
   out of range is refused with an explanation.
 - **Notifications**: a notification when each prayer begins and, if you turn
@@ -135,7 +140,7 @@ back to its default.
 
 Every setting but `location` can also be changed in the panel's settings
 view, which writes this file for you; an edit by hand shows in the view. The
-view has five sections:
+view has six sections:
 
 - Calculation: the method, its angles, the Asr school, the high-latitude
   rule.
@@ -146,6 +151,8 @@ view has five sections:
   time, typed as your clock writes it (`13:30`, `1:30 PM`) or moved five
   minutes at a time.
 - Display: what the bar shows, the prayer names and the clock.
+- Hijri date: its shift, -2 to +2 days, as five chips, and under them the
+  date it gives today.
 - Notifications, their switch in the section's header. Off, the section says
   so and shows nothing else. On: the times that notify, a chip each; the
   reminder, none or 5, 10, 15 or 30 minutes before each prayer (a reminder
@@ -179,6 +186,7 @@ too), Escape goes back to the day, and Tab moves to the neighbouring panel. In a
 | `timeFormat` | `auto`, `24h`, `12h` | `auto` | `auto` follows your Omarchy region (`2:37 PM` in American English, `14:37` in French); 12-hour times use the region's AM/PM markers |
 | `includeSunrise` | `true`, `false` | `true` | Show sunrise (the end of Fajr time) as the next event |
 | `nowMinutes` | 0 to 60 | 10 | How long `Asr · now` is shown |
+| `hijriAdjustment` | -2 to 2 | 0 | Days added to the Umm al-Qura date, to match your country's moon sighting |
 | `jumua` | `{ "fixed", "time" }` | `false`, `"13:30"` | When `fixed` is `true`, Jumu'a on Fridays at `time` (24-hour `HH:MM`) instead of the computed Dhuhr |
 | `notifications.enabled` | `true`, `false` | `true` | Turn notifications on |
 | `notifications.reminderMinutes` | 0 to 120 | 0 | Reminder before each prayer (0 = no reminder) |
@@ -274,6 +282,13 @@ settings.
     explanation. The Prayers table's Dhuhr row still shows Dhuhr as its
     shift moves it. Turn the fixed time off: the computed time comes back,
     and the time stays in the file for next time.
+13. The panel's footer shows the Hijri date under the Gregorian one, the
+    same day as Saudi Arabia's Umm al-Qura calendar, with the month in your
+    language: in French, then Arabic, then Turkish. In the settings
+    view's Hijri date section, pick +1 then -2 with the mouse, then with
+    `h`/`l`: the line under the chips and the footer move by as many days
+    at once, and `hijriAdjustment` in the file follows. Leave the panel open
+    across midnight: both dates turn within seconds.
 
 ## Translations
 
@@ -292,15 +307,17 @@ plural category of your language (`one`, `few`, `many`, `other` …). You may
 leave keys out; `npm test` tells you about any key English lacks or any
 placeholder that differs.
 
-Prayer names (the `prayer.*` keys, long and short, Jumu'a included) are the
-one part every catalog has: a catalog may hold them alone, like those of
-Turkish, Indonesian, Malay, Urdu, Persian, Bengali, Uzbek, Swahili, Russian
-and German, and the rest of the interface reads in English.
+Prayer names (the `prayer.*` keys, long and short, Jumu'a included) and the
+Hijri months' names (`hijri.month.1` to `hijri.month.12`) are the one part
+every catalog has: a catalog may hold them alone, like those of Turkish,
+Indonesian, Malay, Urdu, Persian, Bengali, Uzbek, Swahili, Russian and
+German, and the rest of the interface reads in English.
 
 ## Development
 
-The engine (`lib/PrayerTimes.js`) and the model (`lib/Model.js`) are plain
-JavaScript, tested under node 18 or newer:
+The engine (`lib/PrayerTimes.js`), the Hijri calendar (`lib/Hijri.js`) and
+the model (`lib/Model.js`) are plain JavaScript, tested under node 18 or
+newer:
 
 ```bash
 npm install   # installs adhan-js, the tests' reference
@@ -319,7 +336,11 @@ three of 2026: at most one minute apart, and more than 96 % of times identical
 to the minute. The one exception: summer nights when the sun dips barely below
 the Isha angle (Lille at 17°, for example). The time becomes very sensitive
 there and the libraries diverge; these cases are measured and bounded in the
-test.
+test. The Hijri date is checked against the starts of Ramadan, the Eids and
+the new year Saudi Arabia announced from 1445 to 1448, and day by day against
+node's own calendars (ICU): its Umm al-Qura calendar from 1420 to 1450 AH,
+where it matches the official one, and its tabular calendar for the quarter
+century on either side of the table.
 
 ```
 manifest.json        plugin declaration (service + bar widget)
@@ -330,6 +351,7 @@ Language.qml         Omarchy's language, as Model's texts take it
 i18n/                translation catalogs, one per language
 lib/Model.js         settings, day of prayers, sky, texts, notification decisions
 lib/PrayerTimes.js   astronomical engine, internal to Model
+lib/Hijri.js         Hijri calendar (Umm al-Qura table, tabular outside), internal to Model
 test/                node tests
 ```
 
@@ -348,7 +370,12 @@ MIT license. Sun position from the U.S. Naval Observatory's approximate solar
 coordinates; the moon's phase from the largest terms of Jean Meeus's
 *Astronomical Algorithms* (chapter 47). The calculation rules (methods, Asr, high latitudes, rounding)
 follow [adhan-js](https://github.com/batoulapps/adhan-js) (MIT), which is only
-used by the tests and is not shipped with the plugin.
+used by the tests and is not shipped with the plugin. The Umm al-Qura month
+starts come from [hijridate](https://github.com/dralshehri/hijridate) (MIT),
+which checked them against the Umm al-Qura newspaper's archives and the
+calendar of King Abdulaziz City for Science and Technology; the tabular
+calendar's arithmetic is that of Reingold and Dershowitz's *Calendrical
+Calculations*.
 
 The architecture draws on
 [omarchy-salah-reminder](https://github.com/sifenfisaha/omarchy-salah-reminder)
