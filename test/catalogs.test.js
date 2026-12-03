@@ -25,10 +25,11 @@ const PRAYER_KEYS = PRAYERS.map((p) => `prayer.${p}`).concat(PRAYERS.map((p) => 
 const MONTH_KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => `hijri.month.${m}`)
 const CATEGORIES = ["zero", "one", "two", "few", "many", "other"]
 // Keys the code builds from a prayer or method key, a Hijri month's number, a
-// section of the settings view or one of a setting's options, rather than
-// writes whole.
+// section of the settings view, one of a setting's options or a state of the
+// city search, rather than writes whole.
 const BUILT_KEYS = new RegExp("^(prayer\\.[a-z]+(\\.short)?|method\\.[a-z0-9]+|hijri\\.month\\.[0-9]+|settings\\.section\\.[a-z]+"
-  + "|settings\\.(asr|highLatitudeRule|custom\\.isha|display|prayerNames|timeFormat)\\.[a-zA-Z0-9]+)$")
+  + "|settings\\.(location\\.source|location\\.status|asr|highLatitudeRule|custom\\.isha|display|prayerNames|timeFormat)"
+  + "\\.[a-zA-Z0-9]+)$")
 
 // The placeholders of a string, as Omarchy counts them: %1-style tokens.
 function placeholders(text) {

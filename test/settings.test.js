@@ -39,9 +39,9 @@ module.exports = function run(report) {
   }
   assert.strictEqual(Model.applySetting(start, "highLatitudeRule", "angleBased").config.highLatitudeRule, "middleOfTheNight")
   // A path the view does not change is refused, not written.
-  const stranger = Model.applySetting(start, "location.latitude", 48.85)
-  assert.strictEqual(stranger.problem.path, "location.latitude")
-  assert.strictEqual(stranger.config.location.latitude, null)
+  const stranger = Model.applySetting(start, "location.name", "Paris")
+  assert.strictEqual(stranger.problem.path, "location.name")
+  assert.strictEqual(stranger.config.location.name, "")
   report("Asr school and high-latitude rule: applied; an unknown value or setting refused")
 
   // ---- custom angles, typed in a field: the Custom method takes them
@@ -485,19 +485,27 @@ module.exports = function run(report) {
   report("the reminder's preview: the next time that notifies, its reminder and its time; or a single notification; "
     + "English, French, Arabic")
 
-  // ---- the whole view: the calculation settings, then Jumu'a's fixed time
-  // (test/jumua.test.js), then the display, then the Hijri date's adjustment
-  // (test/hijri.test.js), then the notifications: their
-  // switch, the times that notify (one field, a chip per time) and the
-  // reminder; each with its value as the settings stand, the defaults to
-  // start with. With notifications off, their switch alone. No test button:
-  // omarchy-shell salat test sends one.
+  // ---- the whole view: the location (test/location.test.js), the
+  // calculation settings, then Jumu'a's fixed time (test/jumua.test.js), then
+  // the display, then the Hijri date's adjustment (test/hijri.test.js), then
+  // the notifications: their switch, the times that notify (one field, a
+  // chip per time) and the reminder; each with its value as the settings
+  // stand, the defaults to start with. With notifications off, their switch
+  // alone. No test button: omarchy-shell salat test sends one.
   const viewed = (config) => Model.settingsFields(config).map((f) => [f.section, f.path, f.kind, f.value])
-  const calculationCount = Model.calculationFields(start).length
-  assert.deepStrictEqual(Model.settingsFields(start).slice(0, calculationCount), Model.calculationFields(start))
-  assert.deepStrictEqual(Model.settingsFields(custom).slice(0, Model.calculationFields(custom).length),
-    Model.calculationFields(custom), "the calculation settings as they are listed for Custom too")
-  assert.deepStrictEqual(viewed(start).slice(calculationCount), [
+  const calculation = (config) => {
+    const fields = Model.settingsFields(config)
+    const first = fields.findIndex((f) => f.section !== "location")
+    return fields.slice(first, first + Model.calculationFields(config).length)
+  }
+  assert.strictEqual(Model.settingsFields(start)[0].section, "location", "the location first")
+  assert.deepStrictEqual(calculation(start), Model.calculationFields(start))
+  assert.deepStrictEqual(calculation(custom), Model.calculationFields(custom),
+    "the calculation settings as they are listed for Custom too")
+  // The fields from Jumu'a's on.
+  const jumuaOn = (config) => Model.settingsFields(config).findIndex((f) => f.path === "jumua.fixed")
+  const fromJumua = (config) => viewed(config).slice(jumuaOn(config))
+  assert.deepStrictEqual(fromJumua(start), [
     ["jumua", "jumua.fixed", "switch", false],
     ["display", "display", "choice", "both"],
     ["display", "includeSunrise", "switch", true],
@@ -509,10 +517,10 @@ module.exports = function run(report) {
     ["notifications", "notifications.prayers", "switches",
       { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true }],
     ["notifications", "notifications.reminderMinutes", "choice", 0]])
-  assert.deepStrictEqual(viewed(silent).slice(calculationCount + 7), [["notifications", "notifications.enabled", "switch", false]],
+  assert.deepStrictEqual(fromJumua(silent).slice(7), [["notifications", "notifications.enabled", "switch", false]],
     "notifications off: their switch alone")
-  assert.deepStrictEqual(viewed(Model.cycleSetting(silent, "notifications.enabled").config).slice(calculationCount + 7),
-    viewed(located).slice(calculationCount + 7), "on again: the rest back, as it was")
+  assert.deepStrictEqual(fromJumua(Model.cycleSetting(silent, "notifications.enabled").config).slice(7),
+    fromJumua(located).slice(7), "on again: the rest back, as it was")
   const setting = (config, path) => Model.settingsFields(config).find((f) => f.path === path)
   assert.deepStrictEqual(setting(start, "display").options, ["both", "time", "countdown"])
   assert.deepStrictEqual(setting(start, "prayerNames").options, ["local", "arabic", "transliteration"])
@@ -540,7 +548,7 @@ module.exports = function run(report) {
     display: "countdown", includeSunrise: false, nowMinutes: 90, prayerNames: "arabic", timeFormat: "12h",
     hijriAdjustment: -4, notifications: { enabled: true, reminderMinutes: 500, prayers: { fajr: false, sunrise: true } }
   }))
-  assert.deepStrictEqual(viewed(handEdited).slice(calculationCount).map((f) => f[3]),
+  assert.deepStrictEqual(fromJumua(handEdited).map((f) => f[3]),
     [false, "countdown", false, 60, "arabic", "12h", -2, true,
       { fajr: false, sunrise: true, dhuhr: true, asr: true, maghrib: true, isha: true }, 120])
   assert.strictEqual(setting(Model.parseConfig('{"nowMinutes": -5, "notifications": {"reminderMinutes": -5}}'),
@@ -549,13 +557,13 @@ module.exports = function run(report) {
     "notifications.reminderMinutes").value, 0)
   for (const config of [start, silent, handEdited])
     assert.ok(Model.settingsFields(config).every((f) => f.path !== "notifications.test"), "no test button")
-  report("the whole view: calculation, Jumu'a, display, Hijri date, notifications; off, their switch alone; the times that notify as "
+  report("the whole view: location, calculation, Jumu'a, display, Hijri date, notifications; off, their switch alone; the times that notify as "
     + "one field of chips; no test button; defaults and hand edits, within the bounds")
 
   // ---- the display's and the notifications' texts: labels, values as the
   // view shows them (a switch and the chips show none: the knob and the
   // chips say it), units, options, sections, refusals.
-  const shownAfter = (config, tr) => Model.settingsFields(config).slice(calculationCount + 1)
+  const shownAfter = (config, tr) => Model.settingsFields(config).slice(jumuaOn(config) + 1)
     .map((f) => [Model.fieldLabel(f, tr), Model.fieldText(f, tr), Model.fieldUnit(f, tr)])
   assert.deepStrictEqual(shownAfter(start, en), [
     ["Bar shows", "Time and countdown", ""], ["Count down to Sunrise", "", ""], ["“Now” in the bar", "10", "min"],

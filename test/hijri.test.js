@@ -169,7 +169,7 @@ module.exports = function run(report) {
   const reminder = Model.settingsFields(located).find((f) => f.path === "notifications.reminderMinutes")
   assert.strictEqual(reminder.presets, true)
   assert.strictEqual(Model.fieldNote(reminder, december3, day, located, en), "Dhuhr: reminder at 12:30, prayer at 12:40")
-  assert.strictEqual(Model.fieldNote(Model.settingsFields(start)[0], december3, day, start, en), "")
+  assert.strictEqual(Model.fieldNote(Model.settingsFields(start).find((f) => f.path === "method"), december3, day, start, en), "")
   report("settings view: a Hijri date section between the display and the notifications; the adjustment as chips, "
     + "-2 to +2, signed, and the date they give today; English, French, Arabic, Persian digits")
 
