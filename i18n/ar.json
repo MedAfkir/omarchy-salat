@@ -77,6 +77,8 @@
   "settings.highLatitudeRule.middleOfTheNight": "منتصف الليل",
   "settings.highLatitudeRule.seventhOfTheNight": "سُبع الليل",
   "settings.highLatitudeRule.twilightAngle": "زاوية الشفق",
+  "settings.jumua.fixed": "وقت ثابت بدلًا من %1",
+  "settings.jumua.time": "الوقت يوم الجمعة",
   "settings.display": "يعرض الشريط",
   "settings.display.both": "الوقت والعد التنازلي",
   "settings.display.time": "الوقت",
@@ -103,6 +105,7 @@
   "settings.problem.number": "%1: أدخل رقمًا من %2 إلى %3.",
   "settings.problem.whole": "%1: أدخل عددًا صحيحًا من %2 إلى %3.",
   "settings.problem.choice": "%1: اختر أحد الخيارات.",
+  "settings.problem.time": "%1: أدخل وقتًا مثل %2.",
 
   "notification.time.headline": "%1 · %2",
   "notification.time.prayer": "حان وقت الصلاة.",

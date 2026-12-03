@@ -485,17 +485,19 @@ module.exports = function run(report) {
   report("the reminder's preview: the next time that notifies, its reminder and its time; or a single notification; "
     + "English, French, Arabic")
 
-  // ---- the whole view: the calculation settings, then the display, then
-  // the notifications: their switch, the times that notify (one field, a
-  // chip per time) and the reminder; each with its value as the settings
-  // stand, the defaults to start with. With notifications off, their switch
-  // alone. No test button: omarchy-shell salat test sends one.
+  // ---- the whole view: the calculation settings, then Jumu'a's fixed time
+  // (test/jumua.test.js), then the display, then the notifications: their
+  // switch, the times that notify (one field, a chip per time) and the
+  // reminder; each with its value as the settings stand, the defaults to
+  // start with. With notifications off, their switch alone. No test button:
+  // omarchy-shell salat test sends one.
   const viewed = (config) => Model.settingsFields(config).map((f) => [f.section, f.path, f.kind, f.value])
   const calculationCount = Model.calculationFields(start).length
   assert.deepStrictEqual(Model.settingsFields(start).slice(0, calculationCount), Model.calculationFields(start))
   assert.deepStrictEqual(Model.settingsFields(custom).slice(0, Model.calculationFields(custom).length),
     Model.calculationFields(custom), "the calculation settings as they are listed for Custom too")
   assert.deepStrictEqual(viewed(start).slice(calculationCount), [
+    ["jumua", "jumua.fixed", "switch", false],
     ["display", "display", "choice", "both"],
     ["display", "includeSunrise", "switch", true],
     ["display", "nowMinutes", "number", 10],
@@ -505,10 +507,10 @@ module.exports = function run(report) {
     ["notifications", "notifications.prayers", "switches",
       { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true }],
     ["notifications", "notifications.reminderMinutes", "choice", 0]])
-  assert.deepStrictEqual(viewed(silent).slice(calculationCount + 5), [["notifications", "notifications.enabled", "switch", false]],
+  assert.deepStrictEqual(viewed(silent).slice(calculationCount + 6), [["notifications", "notifications.enabled", "switch", false]],
     "notifications off: their switch alone")
-  assert.deepStrictEqual(viewed(Model.cycleSetting(silent, "notifications.enabled").config).slice(calculationCount + 5),
-    viewed(located).slice(calculationCount + 5), "on again: the rest back, as it was")
+  assert.deepStrictEqual(viewed(Model.cycleSetting(silent, "notifications.enabled").config).slice(calculationCount + 6),
+    viewed(located).slice(calculationCount + 6), "on again: the rest back, as it was")
   const setting = (config, path) => Model.settingsFields(config).find((f) => f.path === path)
   assert.deepStrictEqual(setting(start, "display").options, ["both", "time", "countdown"])
   assert.deepStrictEqual(setting(start, "prayerNames").options, ["local", "arabic", "transliteration"])
@@ -537,7 +539,7 @@ module.exports = function run(report) {
     notifications: { enabled: true, reminderMinutes: 500, prayers: { fajr: false, sunrise: true } }
   }))
   assert.deepStrictEqual(viewed(handEdited).slice(calculationCount).map((f) => f[3]),
-    ["countdown", false, 60, "arabic", "12h", true,
+    [false, "countdown", false, 60, "arabic", "12h", true,
       { fajr: false, sunrise: true, dhuhr: true, asr: true, maghrib: true, isha: true }, 120])
   assert.strictEqual(setting(Model.parseConfig('{"nowMinutes": -5, "notifications": {"reminderMinutes": -5}}'),
     "nowMinutes").value, 0)
@@ -545,13 +547,13 @@ module.exports = function run(report) {
     "notifications.reminderMinutes").value, 0)
   for (const config of [start, silent, handEdited])
     assert.ok(Model.settingsFields(config).every((f) => f.path !== "notifications.test"), "no test button")
-  report("the whole view: calculation, display, notifications; off, their switch alone; the times that notify as "
+  report("the whole view: calculation, Jumu'a, display, notifications; off, their switch alone; the times that notify as "
     + "one field of chips; no test button; defaults and hand edits, within the bounds")
 
   // ---- the display's and the notifications' texts: labels, values as the
   // view shows them (a switch and the chips show none: the knob and the
   // chips say it), units, options, sections, refusals.
-  const shownAfter = (config, tr) => Model.settingsFields(config).slice(calculationCount)
+  const shownAfter = (config, tr) => Model.settingsFields(config).slice(calculationCount + 1)
     .map((f) => [Model.fieldLabel(f, tr), Model.fieldText(f, tr), Model.fieldUnit(f, tr)])
   assert.deepStrictEqual(shownAfter(start, en), [
     ["Bar shows", "Time and countdown", ""], ["Count down to Sunrise", "", ""], ["“Now” in the bar", "10", "min"],
