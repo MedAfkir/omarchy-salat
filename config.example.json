@@ -13,6 +13,7 @@
   },
   "asr": "shafi",
   "highLatitudeRule": "middleOfTheNight",
+  "shafaq": "general",
   "offsets": {
     "fajr": 0,
     "sunrise": 0,

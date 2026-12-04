@@ -28,7 +28,7 @@ const CATEGORIES = ["zero", "one", "two", "few", "many", "other"]
 // section of the settings view, one of a setting's options or a state of the
 // city search, rather than writes whole.
 const BUILT_KEYS = new RegExp("^(prayer\\.[a-z]+(\\.short)?|method\\.[a-z0-9]+|hijri\\.month\\.[0-9]+|settings\\.section\\.[a-z]+"
-  + "|settings\\.(location\\.source|location\\.status|asr|highLatitudeRule|custom\\.isha|display|prayerNames|timeFormat)"
+  + "|settings\\.(location\\.source|location\\.status|asr|highLatitudeRule|shafaq|custom\\.isha|display|prayerNames|timeFormat)"
   + "\\.[a-zA-Z0-9]+)$")
 
 // The placeholders of a string, as Omarchy counts them: %1-style tokens.

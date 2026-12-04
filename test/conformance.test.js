@@ -14,7 +14,8 @@
 // measured differences are symmetric (as many +1 as -1), with no bias; Asr,
 // when the sun sinks at a slant, accounts for most of them against adhan-js.
 // Borderline nights, where the tolerance widens, stay under 3 % of times
-// against adhan-js, 4 % against Aladhan.
+// against adhan-js, 4 % against Aladhan; the Moonsighting Committee, whose
+// seasonal rules leave none, is compared for each of its three twilights.
 
 const assert = require("assert")
 const fs = require("fs")
@@ -46,6 +47,7 @@ const ADHAN_METHODS = {
   dubai: M.Dubai,
   singapore: M.Singapore,
   turkey: M.Turkey,
+  moonsighting: M.MoonsightingCommittee,
   tehran: M.Tehran
 }
 
@@ -60,6 +62,13 @@ const ADHAN_RULES = {
   middleOfTheNight: adhan.HighLatitudeRule.MiddleOfTheNight,
   seventhOfTheNight: adhan.HighLatitudeRule.SeventhOfTheNight,
   twilightAngle: adhan.HighLatitudeRule.TwilightAngle
+}
+
+// The twilight Isha follows in the Moonsighting Committee's seasonal rules.
+const ADHAN_SHAFAQ = {
+  general: adhan.Shafaq.General,
+  ahmer: adhan.Shafaq.Ahmer,
+  abyad: adhan.Shafaq.Abyad
 }
 
 const RAD = Math.PI / 180
@@ -123,25 +132,33 @@ function aladhanToleranceFor(lat, date, key, angles) {
   return lowestDepression(lat, date) < angle + 3 ? 3 : 1
 }
 
+// The Moonsighting Committee's seasonal rules hold Fajr and Isha well away
+// from the middle of the night (a seventh of it in Oslo): no borderline
+// night, every time within one minute, whatever the twilight.
+const SEASONAL_METHODS = ["moonsighting"]
+
 // adhan-js's reference for a variant: one date in three of 2026, plus
-// 1 January 2027 for the change of year; on each, the six times as Dates by
+// 1 January 2027 for the change of year, or of the variant's year; in the
+// twelve cities, or the variant's; on each date, the six times as Dates by
 // key; and how far apart Model may be from it.
 function adhanReference(variant) {
   const params = () => {
     const p = ADHAN_METHODS[variant.method]()
     p.madhab = variant.asr === "hanafi" ? adhan.Madhab.Hanafi : adhan.Madhab.Shafi
     p.highLatitudeRule = ADHAN_RULES[variant.highLatitudeRule]
+    p.shafaq = ADHAN_SHAFAQ[variant.shafaq]
     return p
   }
   const dates = []
-  for (let offset = 0; offset <= 365; offset += 3) dates.push(new Date(2026, 0, 1 + offset))
+  for (let offset = 0; offset <= 365; offset += 3) dates.push(new Date(variant.year || 2026, 0, 1 + offset))
   const angles = params()
+  const seasonal = SEASONAL_METHODS.includes(variant.method)
   return {
     identical: 0.95,
     borderline: 0.03,
-    tolerance: (lat, date, key) => toleranceFor(lat, date, key, angles),
+    tolerance: (lat, date, key) => seasonal ? 1 : toleranceFor(lat, date, key, angles),
     dates: () => dates,
-    times: (city, date) => new adhan.PrayerTimes(new adhan.Coordinates(...CITIES[city]), date, params())
+    times: (city, date) => new adhan.PrayerTimes(new adhan.Coordinates(...(variant.cities || CITIES)[city]), date, params())
   }
 }
 
@@ -215,11 +232,13 @@ function referenceFor(variant) {
 }
 
 function compare(variant) {
-  variant = Object.assign({ asr: "shafi", highLatitudeRule: "middleOfTheNight" }, variant)
-  const { method, asr, highLatitudeRule } = variant
-  const label = `${method} asr=${asr} ${highLatitudeRule}`
-  const config = Model.normalize({ method, asr, highLatitudeRule })
+  variant = Object.assign({ asr: "shafi", highLatitudeRule: "middleOfTheNight", shafaq: "general" }, variant)
+  const { method, asr, highLatitudeRule, shafaq } = variant
+  const label = `${method} asr=${asr} ${highLatitudeRule}` + (SEASONAL_METHODS.includes(method) ? ` shafaq=${shafaq}` : "")
+    + (variant.year ? ` ${variant.year}` : "") + (variant.cities ? ` in ${Object.keys(variant.cities).join(", ")}` : "")
+  const config = Model.normalize({ method, asr, highLatitudeRule, shafaq })
   assert.strictEqual(config.method, method, `${label}: Model does not accept the method`)
+  assert.strictEqual(config.shafaq, shafaq, `${label}: Model does not accept the shafaq`)
   const reference = referenceFor(variant)
 
   let total = 0
@@ -227,7 +246,7 @@ function compare(variant) {
   let borderlineCount = 0
   const worst = []
 
-  for (const [city, [lat, lng]] of Object.entries(CITIES)) {
+  for (const [city, [lat, lng]] of Object.entries(variant.cities || CITIES)) {
     const location = { name: city, latitude: lat, longitude: lng }
     for (const date of reference.dates(city)) {
       const expected = reference.times(city, date)
@@ -266,6 +285,19 @@ variants.push({ method: "france12", asr: "hanafi" })
 variants.push({ method: "mwl", highLatitudeRule: "seventhOfTheNight" })
 variants.push({ method: "mwl", highLatitudeRule: "twilightAngle" })
 variants.push({ method: "france12", highLatitudeRule: "seventhOfTheNight" })
+// The Moonsighting Committee's Isha after the red twilight, and after the
+// white; the general one above. Its seasonal rules replace the high-latitude
+// rule, which changes nothing.
+variants.push({ method: "moonsighting", shafaq: "ahmer" })
+variants.push({ method: "moonsighting", shafaq: "abyad" })
+variants.push({ method: "moonsighting", highLatitudeRule: "seventhOfTheNight" })
+// Its seasons counted from the southern winter solstice, in a leap year,
+// which the twelve cities, Jakarta near the equator their only southern
+// one, and 2026 leave out.
+const SOUTHERN_CITIES = { "Cape Town": [-33.9249, 18.4241], Wellington: [-41.2865, 174.7762] }
+for (const shafaq of Object.keys(ADHAN_SHAFAQ))
+  variants.push({ method: "moonsighting", shafaq, year: 2028, cities: SOUTHERN_CITIES })
+variants.push({ method: "moonsighting", year: 2028 })
 
 // The day's six times in Paris on the summer solstice, in milliseconds by key.
 function solsticeTimes(settings) {
