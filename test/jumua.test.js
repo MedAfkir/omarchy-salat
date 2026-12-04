@@ -3,7 +3,7 @@
 // one, replaces Friday's Dhuhr and nothing else. test/run.js pins the
 // Europe/Paris time zone before loading this file.
 //
-// In Paris, with the default settings (Muslims of France), the engine gives:
+// In Paris, with the Muslims of France's method, the engine gives:
 //   Thursday 3 December 2026  Dhuhr 12:40  Asr 14:37
 //   Friday 4 December 2026    Dhuhr 12:41  Asr 14:36
 //   Saturday 5 December 2026  Dhuhr 12:41  Asr 14:36
@@ -20,8 +20,10 @@ const ar = lookup("ar")
 
 const PARIS = { name: "Paris", latitude: 48.8566, longitude: 2.3522 }
 
+// Muslims of France: the default before the method suggestion
+// (test/suggestion.test.js), which the times above were worked out with.
 function config(overrides) {
-  return Model.normalize(Object.assign(Model.defaults(), { location: PARIS }, overrides || {}))
+  return Model.normalize(Object.assign(Model.defaults(), { location: PARIS, method: "france12" }, overrides || {}))
 }
 
 function dayAt(settings, d, h, min) {

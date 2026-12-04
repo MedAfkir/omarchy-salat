@@ -82,6 +82,13 @@
   "method.angleAndInterval": "%1 (%2° / %3 د)",
   "method.hanafi": "%1 · العصر حسب المذهب الحنفي",
 
+  "suggestion.region": "الطريقة المقترحة لمنطقتك: %1",
+  "suggestion.anywhere": "الطريقة المقترحة: %1",
+  "suggestion.meanwhile": "المستخدمة إلى حين التأكيد: %1",
+  "suggestion.noRegion": "لا تُعرف طريقة خاصة بمنطقتك.",
+  "suggestion.confirm": "تأكيد",
+  "suggestion.choose": "اختيار طريقة أخرى",
+
   "settings.title": "الإعدادات",
   "settings.back": "العودة إلى اليوم",
   "settings.section.location": "الموقع",

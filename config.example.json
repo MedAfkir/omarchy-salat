@@ -6,6 +6,7 @@
     "longitude": 2.3522
   },
   "method": "france12",
+  "methodConfirmed": true,
   "custom": {
     "fajrAngle": 12,
     "ishaAngle": 12,

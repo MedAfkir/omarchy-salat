@@ -61,14 +61,24 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   tapez part chez Open-Meteo, rien d'autre, et jamais en arrière-plan. La
   position vient de vos réglages ou de la position météo d'Omarchy, jamais
   d'une géolocalisation par adresse IP.
-- **Méthodes de calcul** : 23 autorités, Musulmans de France à 12° (par
-  défaut), Ligue islamique mondiale, ISNA, Égypte, Karachi, Umm al-Qura,
+- **Méthodes de calcul** : 23 autorités, Musulmans de France à 12°, Ligue
+  islamique mondiale, ISNA, Égypte, Karachi, Umm al-Qura,
   région du Golfe, Koweït, Qatar, Dubaï, Singapour (MUIS), Malaisie (JAKIM),
   Indonésie (Kemenag), Diyanet, Russie, Jordanie, Lisbonne, Tunisie, Algérie,
   Maroc, Moonsighting Committee (Fajr et Icha saisonniers, après le
   crépuscule général, rouge ou blanc), Téhéran et Jafari, ou des angles
   personnalisés. Asr chaféite ou hanafite. Un décalage en minutes par prière
   permet de s'aligner sur le calendrier de votre mosquée.
+- **La méthode de votre région** : au premier lancement, le panneau suggère
+  la méthode habituellement suivie dans le pays du fuseau horaire de votre
+  ordinateur (Diyanet en Turquie, Kemenag en Indonésie, Musulmans de France
+  en France, la Ligue islamique mondiale là où aucune méthode n'est
+  connue). Le fuseau est lu sur votre ordinateur, celui réglé dans le menu
+  d'Omarchy ; rien n'est envoyé. Confirmer
+  l'applique ; En choisir une autre ouvre la méthode dans la vue des
+  réglages. Tant que vous n'avez pas choisi, les horaires suivent la Ligue
+  islamique mondiale. Rien n'est décidé à votre place, et une fois la
+  méthode choisie, la suggestion ne revient pas.
 - **Plusieurs écrans, mise en veille** : une seule notification même avec
   plusieurs écrans, et pas de rafale de notifications au réveil.
 - **Votre langue** : la barre, le panneau, les notifications et la ligne de
@@ -126,7 +136,9 @@ Si `omarchy plugin remove` ne la trouve pas, supprimez
 `omarchy-shell shell rescanPlugins`.
 
 Vos réglages (`~/.config/salat/config.json`) et la liste des notifications déjà
-envoyées sont conservés : ils ne dépendent pas de l'identifiant du plugin. Si
+envoyées sont conservés : ils ne dépendent pas de l'identifiant du plugin. La
+méthode de vos réglages compte comme choisie : le panneau n'en suggère pas
+d'autre. Si
 un raccourci clavier lance `omarchy-shell salat.horaires toggle`, remplacez-le
 par `omarchy-shell io.github.medafkir.salat toggle`.
 
@@ -214,7 +226,8 @@ choisit un, et Échap ou Tab rendent les touches à la vue.
 | Clé | Valeurs | Par défaut | Rôle |
 |---|---|---|---|
 | `location` | `{ "source", "name", "latitude", "longitude" }` ; `source` : `omarchy`, `search`, `coordinates` | `omarchy`, vide | Votre position : la position météo d'Omarchy, une ville trouvée par la recherche, ou des coordonnées saisies. Des coordonnées complètes servent quelle que soit la source ; sans elles, la position météo d'Omarchy |
-| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `moonsighting`, `tehran`, `jafari`, `custom` | `france12` | Méthode de calcul |
+| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `moonsighting`, `tehran`, `jafari`, `custom` | `mwl` | Méthode de calcul |
+| `methodConfirmed` | `true`, `false` | `false` | Si vous avez choisi la méthode ; tant que c'est `false`, le panneau suggère celle du pays de votre fuseau horaire. Un fichier qui nomme une méthode sans cette clé, comme celui de la v0.1, compte comme choisi, de même que toute méthode autre que `mwl` |
 | `custom` | `{ "fajrAngle", "ishaAngle", "ishaInterval" }` | 12°, 12°, 0 | Angles utilisés quand `method` vaut `custom` ; `ishaInterval` (minutes après le Maghrib) remplace l'angle de l'Icha s'il est supérieur à 0 |
 | `asr` | `shafi`, `hanafi` | `shafi` | Calcul de l'Asr |
 | `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Borne de sécurité quand l'aube ne « commence » jamais (été, hautes latitudes) ; `moonsighting` a ses propres bornes saisonnières à la place |
@@ -233,8 +246,10 @@ choisit un, et Échap ou Tab rendent les touches à la vue.
 
 ### Quelle méthode choisir ?
 
-Prenez celle de votre mosquée. En France, beaucoup de mosquées utilisent
-**Musulmans de France (12°)**, d'autres la **Ligue islamique mondiale
+Prenez celle de votre mosquée. La méthode que le panneau suggère au premier
+lancement est celle habituellement suivie dans votre région, un bon point de
+départ. En France, beaucoup de mosquées utilisent **Musulmans de France
+(12°)**, d'autres la **Ligue islamique mondiale
 (18° / 17°)** ou des réglages propres. Si vos horaires diffèrent de quelques
 minutes de ceux de votre mosquée, corrigez-les avec les décalages du tableau
 Prières de la vue des réglages (`offsets` dans le fichier).
@@ -356,6 +371,26 @@ réglages.
     avec une explication. Choisir Météo : la position météo d'Omarchy sert de
     nouveau. En anglais et en arabe, les lieux sont nommés dans cette
     langue, la vue en miroir en arabe.
+15. Mettre `~/.config/salat/config.json` de côté (le déplacer dans `/tmp`)
+    et lancer `omarchy-shell salat reload` : le fichier revient avec
+    `"method": "mwl"` et `"methodConfirmed": false`. Avec le fuseau
+    Europe/Paris, la vue du jour suggère Musulmans de France dans toutes les
+    langues, dit que les horaires suivent la Ligue islamique mondiale en
+    attendant, et le pied du panneau montre la Ligue islamique mondiale.
+    Passer le fuseau à Europe/Istanbul depuis le menu d'Omarchy (ou
+    `sudo timedatectl set-timezone Europe/Istanbul`), fermer et rouvrir le
+    panneau : il suggère Diyanet ; à Europe/Berlin : la Ligue islamique
+    mondiale, aucune méthode n'étant connue pour la région. Parcourir les
+    deux boutons avec `h`/`l` et appuyer sur Entrée sur En choisir une
+    autre : la vue des réglages s'ouvre, le curseur sur la méthode. Échap,
+    puis cliquer sur Confirmer : la suggestion disparaît, le pied du panneau
+    et la barre suivent la méthode, et le fichier la contient avec
+    `"methodConfirmed": true` ; redémarrer le shell, changer encore de
+    fuseau : elle ne revient pas. Recommencer en anglais et en arabe, les
+    boutons en miroir, puis en choisissant la Ligue islamique mondiale dans
+    la liste des méthodes : cela compte aussi comme un choix. Remettre votre
+    fuseau et votre propre fichier : un fichier de la v0.1, ou un fichier
+    avec une méthode et sans `methodConfirmed`, ne montre aucune suggestion.
 
 ## Traductions
 
@@ -430,6 +465,7 @@ lib/Model.js         réglages, position, journée, ciel, textes, commande et r�
                      décision des notifications
 lib/PrayerTimes.js   calcul astronomique, interne à Model
 lib/Hijri.js         calendrier hégirien (table Umm al-Qura, tabulaire en dehors), interne à Model
+lib/TimeZones.js     le pays d'un fuseau horaire, pour la méthode suggérée, interne à Model
 test/                tests node
 ```
 
@@ -442,6 +478,11 @@ test/                tests node
   horaire n'est affiché.
 - La Grande Mosquée de Paris ne publie pas ses angles de calcul : partez d'une
   méthode proche et ajustez avec `offsets`.
+- La méthode suggérée suit le fuseau horaire de votre ordinateur, pas votre
+  langue : Omarchy lie sa région à la langue (l'anglais américain pour tout
+  anglophone), ce qui ne dit rien de l'endroit où vous vivez. Un fuseau
+  réglé sur UTC, ou sur un pays sans méthode propre, suggère la Ligue
+  islamique mondiale.
 
 ## Licence et crédits
 
