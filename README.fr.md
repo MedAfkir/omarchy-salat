@@ -61,10 +61,13 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   tapez part chez Open-Meteo, rien d'autre, et jamais en arrière-plan. La
   position vient de vos réglages ou de la position météo d'Omarchy, jamais
   d'une géolocalisation par adresse IP.
-- **Méthodes de calcul** : Musulmans de France à 12° (par défaut), Ligue
-  islamique mondiale, ISNA, Égypte, Karachi, Umm al-Qura, Koweït, Qatar, Dubaï,
-  Diyanet, ou des angles personnalisés. Asr chaféite ou hanafite. Un décalage en
-  minutes par prière permet de s'aligner sur le calendrier de votre mosquée.
+- **Méthodes de calcul** : 22 autorités, Musulmans de France à 12° (par
+  défaut), Ligue islamique mondiale, ISNA, Égypte, Karachi, Umm al-Qura,
+  région du Golfe, Koweït, Qatar, Dubaï, Singapour (MUIS), Malaisie (JAKIM),
+  Indonésie (Kemenag), Diyanet, Russie, Jordanie, Lisbonne, Tunisie, Algérie,
+  Maroc, Téhéran et Jafari, ou des angles personnalisés. Asr chaféite ou
+  hanafite. Un décalage en minutes par prière permet de s'aligner sur le
+  calendrier de votre mosquée.
 - **Plusieurs écrans, mise en veille** : une seule notification même avec
   plusieurs écrans, et pas de rafale de notifications au réveil.
 - **Votre langue** : la barre, le panneau, les notifications et la ligne de
@@ -210,7 +213,7 @@ choisit un, et Échap ou Tab rendent les touches à la vue.
 | Clé | Valeurs | Par défaut | Rôle |
 |---|---|---|---|
 | `location` | `{ "source", "name", "latitude", "longitude" }` ; `source` : `omarchy`, `search`, `coordinates` | `omarchy`, vide | Votre position : la position météo d'Omarchy, une ville trouvée par la recherche, ou des coordonnées saisies. Des coordonnées complètes servent quelle que soit la source ; sans elles, la position météo d'Omarchy |
-| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `kuwait`, `qatar`, `dubai`, `turkey`, `custom` | `france12` | Méthode de calcul |
+| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `tehran`, `jafari`, `custom` | `france12` | Méthode de calcul |
 | `custom` | `{ "fajrAngle", "ishaAngle", "ishaInterval" }` | 12°, 12°, 0 | Angles utilisés quand `method` vaut `custom` ; `ishaInterval` (minutes après le Maghrib) remplace l'angle de l'Icha s'il est supérieur à 0 |
 | `asr` | `shafi`, `hanafi` | `shafi` | Calcul de l'Asr |
 | `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Borne de sécurité quand l'aube ne « commence » jamais (été, hautes latitudes) |
@@ -397,10 +400,17 @@ Observatory à une demi-journée près. Pour chaque méthode,
 la journée de prières que renvoie Model est comparée à
 [adhan-js](https://github.com/batoulapps/adhan-js) pour 12 villes, une date sur
 trois de 2026 : au plus une minute d'écart, et plus de 96 % de résultats
-identiques à la minute près. Seule exception : les nuits d'été où le soleil
-descend à peine sous l'angle de l'Icha (par exemple Lille à 17°). L'horaire y
-devient très sensible et les bibliothèques divergent ; ces cas sont mesurés et
-bornés dans le test. La date hégirienne est vérifiée sur les débuts du
+identiques à la minute près. Les méthodes qu'adhan-js ne définit pas sont
+comparées de la même façon aux horaires
+d'[Aladhan](https://aladhan.com/prayer-times-api), enregistrés une fois et
+conservés dans `test/fixtures/aladhan` pour que les tests ne fassent aucune
+requête réseau : plus de 92 % identiques à la minute près, autant qu'adhan-js
+lui-même face à Aladhan. Seule exception : les nuits d'été où le soleil
+descend à peine sous l'angle du Fajr ou de l'Icha, ou pas jusque-là (par
+exemple Lille à 17°, Oslo à 18°). L'horaire y devient très sensible et les
+bibliothèques divergent ; ces cas sont mesurés et bornés dans le test. L'Asr
+d'Aladhan dépend de l'heure à laquelle son serveur répond : l'Asr n'est donc
+vérifié que face à adhan-js. La date hégirienne est vérifiée sur les débuts du
 Ramadan, les Aïds et les débuts d'année annoncés par l'Arabie saoudite de 1445 à
 1448, et jour par jour sur les calendriers de node lui-même (ICU) : son
 calendrier Umm al-Qura de 1420 à 1450 de l'hégire, où il concorde avec le
@@ -437,7 +447,9 @@ Licence MIT. Position du soleil d'après les coordonnées solaires approchées d
 l'U.S. Naval Observatory ; phase de la lune d'après les plus grands termes de
 *Astronomical Algorithms* de Jean Meeus (chapitre 47). Les règles de calcul (méthodes, Asr, hautes
 latitudes, arrondi) suivent [adhan-js](https://github.com/batoulapps/adhan-js)
-(MIT), qui ne sert qu'aux tests et n'est pas embarqué dans le plugin. Les
+(MIT), qui ne sert qu'aux tests et n'est pas embarqué dans le plugin ; les
+méthodes qu'il ne définit pas suivent la liste publiée par
+[Aladhan](https://aladhan.com/). Les
 débuts de mois Umm al-Qura viennent de
 [hijridate](https://github.com/dralshehri/hijridate) (MIT), qui les a vérifiés
 sur les archives du journal Umm al-Qura et le calendrier de la Cité du roi
