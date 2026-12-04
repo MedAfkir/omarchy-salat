@@ -9,6 +9,8 @@ import "lib/Model.js" as Model
 // The panel that opens on a click in the bar. Two views on one surface:
 //   the day       the next prayer, the day's six times, the Gregorian and
 //                 Hijri dates, the location and the calculation method;
+//                 until a method is confirmed, the method of the user's
+//                 region, to confirm or to change in the settings;
 //   the settings  the location (Omarchy's weather location, a city searched
 //                 for, coordinates typed), the calculation settings, a
 //                 table of the day's times with their shifts, Jumu'a's
@@ -105,8 +107,9 @@ Panel {
   signal dismissLists()
 
   // Also from the IPC while the settings show already: a list open closes, a
-  // number typed is applied, and the cursor goes back to the first field.
-  function showSettings(fromKeyboard) {
+  // number typed is applied, and the cursor goes back to the first field, or
+  // to the field of path, shown ("method", from the method suggestion).
+  function showSettings(fromKeyboard, path) {
     root.dismissLists()
     root.releaseKeys()
     root.resetSearch()
@@ -116,6 +119,11 @@ Panel {
     root.cursorActive = fromKeyboard === true
     settingsScroll.contentY = 0
     root.view = "settings"
+    if (path) {
+      root.cursor = Math.max(0, root.fieldIndex(path))
+      root.cursorActive = true
+      Qt.callLater(root.revealCursor)
+    }
     if (root.opened) keyCatcher.forceActiveFocus()
   }
 
@@ -132,6 +140,7 @@ Panel {
     root.releaseKeys()
     root.resetSearch()
     root.problem = null
+    root.suggestionCursor = -1
     root.view = "day"
   }
 
@@ -141,7 +150,65 @@ Panel {
     if (!root.opened) root.open()
   }
 
-  onOpenedChanged: if (!root.opened) root.leaveSettings()
+  onOpenedChanged: {
+    if (root.opened) root.readTimeZone()
+    else root.leaveSettings()
+  }
+
+  // ---------------------------------------------------------------- method suggestion
+  //
+  // Until a method is confirmed, the day view suggests the method of the
+  // country of the computer's time zone (Model.methodSuggestion), the times
+  // following the Muslim World League meanwhile: Confirm applies it, Choose
+  // another opens the settings on the method, where a method chosen is
+  // confirmed as well. Either way the suggestion is gone for good.
+  readonly property var suggestion: Model.methodSuggestion(config, tr, timeZone)
+
+  // The computer's time zone, "Europe/Paris", read from /etc/localtime
+  // (Model.TIME_ZONE_COMMAND) when the panel is made, with the widget, and
+  // each time it opens while no method is confirmed, so that a time zone
+  // changed since shows; "" until read, or when it cannot be.
+  property string timeZone: ""
+
+  function readTimeZone() {
+    if (root.suggestion && !timeZoneProcess.running) timeZoneProcess.running = true
+  }
+
+  Process {
+    id: timeZoneProcess
+    command: Model.TIME_ZONE_COMMAND
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.timeZone = Model.timeZoneOf(text)
+    }
+  }
+
+  Component.onCompleted: root.readTimeZone()
+  // The button under the keyboard cursor, in the row's order: Choose
+  // another, then Confirm; none until a key or the mouse shows it. h and l
+  // walk the two, Enter takes the one under the cursor.
+  readonly property int chooseButton: 0
+  readonly property int confirmButton: 1
+  property int suggestionCursor: -1
+
+  // The first key shows the cursor on Confirm, as Omarchy's confirmations
+  // stand on theirs.
+  function moveSuggestionCursor(dx) {
+    if (!root.suggestion) return
+    if (root.suggestionCursor < 0) root.suggestionCursor = root.confirmButton
+    else root.suggestionCursor = Math.max(root.chooseButton, Math.min(root.confirmButton, root.suggestionCursor + dx))
+  }
+
+  function confirmSuggestion() {
+    if (!root.suggestion) return
+    root.suggestionCursor = -1
+    root.setField("method", root.suggestion.method)
+  }
+
+  function chooseAnotherMethod(fromKeyboard) {
+    root.suggestionCursor = -1
+    root.showSettings(fromKeyboard, "method")
+  }
 
   // ---------------------------------------------------------------- settings view
   //
@@ -163,9 +230,14 @@ Panel {
   readonly property color shiftedColor: Commons.Color.accent
 
   function fieldAt(path) {
+    var index = root.fieldIndex(path)
+    return index < 0 ? null : root.fields[index]
+  }
+
+  function fieldIndex(path) {
     for (var i = 0; i < root.fields.length; i++)
-      if (root.fields[i].path === path) return root.fields[i]
-    return null
+      if (root.fields[i].path === path) return i
+    return -1
   }
 
   // The keyboard cursor, on a field: shown once the keyboard moves it or the
@@ -439,13 +511,18 @@ Panel {
       }
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onMoveRequested: function(dx, dy) {
-        if (root.view !== "settings") return
+        if (root.view !== "settings") {
+          root.moveSuggestionCursor(dx)
+          return
+        }
         if (dy !== 0) root.moveCursor(dy)
         else if (root.cursorActive) root.stepField(dx)
         else root.cursorActive = true
       }
       onActivateRequested: {
         if (root.view === "settings") root.activateCursor()
+        else if (root.suggestion && root.suggestionCursor === root.confirmButton) root.confirmSuggestion()
+        else if (root.suggestion && root.suggestionCursor === root.chooseButton) root.chooseAnotherMethod(true)
         else root.showSettings(true)
       }
       onTextKey: function(t) {
@@ -900,6 +977,69 @@ Panel {
           color: root.fg
           font.family: root.fontFamily
           font.pixelSize: Style.font.body
+        }
+
+        // ---- Until a method is confirmed: the method of the user's region,
+        // the one the times use meanwhile, and Choose another, Confirm at
+        // the end edge, as in Omarchy's confirmations.
+        Column {
+          width: parent.width
+          spacing: Style.space(6)
+          visible: root.suggestion !== null
+
+          Rectangle {
+            width: parent.width
+            height: 1
+            color: root.faint
+          }
+
+          Text {
+            width: parent.width
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            text: root.suggestion ? root.suggestion.text : ""
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+          }
+
+          Text {
+            width: parent.width
+            visible: text !== ""
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            text: root.suggestion ? root.suggestion.note : ""
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          Row {
+            anchors.right: parent.right
+            spacing: Style.space(6)
+
+            Button {
+              text: root.suggestion ? root.suggestion.choose : ""
+              bordered: true
+              hasCursor: root.suggestionCursor === root.chooseButton
+              foreground: root.fg
+              fontFamily: root.fontFamily
+              fontSize: Style.font.bodySmall
+              onClicked: root.chooseAnotherMethod(false)
+              onHovered: function(isHovered) { if (isHovered) root.suggestionCursor = root.chooseButton }
+            }
+
+            Button {
+              text: root.suggestion ? root.suggestion.confirm : ""
+              bordered: true
+              hasCursor: root.suggestionCursor === root.confirmButton
+              foreground: root.fg
+              fontFamily: root.fontFamily
+              fontSize: Style.font.bodySmall
+              onClicked: root.confirmSuggestion()
+              onHovered: function(isHovered) { if (isHovered) root.suggestionCursor = root.confirmButton }
+            }
+          }
         }
 
         Rectangle {

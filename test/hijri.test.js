@@ -17,8 +17,10 @@ const en = lookup("en")
 const fr = lookup("fr")
 const ar = lookup("ar")
 
+// The times below were worked out with the Muslims of France's method, the
+// default before the method suggestion (test/suggestion.test.js).
 function config(overrides) {
-  return Model.normalize(Object.assign(Model.defaults(), overrides || {}))
+  return Model.normalize(Object.assign(Model.defaults(), { method: "france12" }, overrides || {}))
 }
 
 // The Hijri date at an instant of a civil day, noon unless said, as

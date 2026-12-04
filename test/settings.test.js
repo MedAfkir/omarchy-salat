@@ -15,7 +15,9 @@ const ar = lookup("ar")
 
 module.exports = function run(report) {
   // ---- a choice: the calculation method
-  const start = Model.defaults()
+  // The times below were worked out with the Muslims of France's method, the
+  // default before the method suggestion (test/suggestion.test.js).
+  const start = Model.normalize(Object.assign(Model.defaults(), { method: "france12" }))
   const mwl = Model.applySetting(start, "method", "mwl")
   assert.strictEqual(mwl.problem, null)
   assert.strictEqual(mwl.config.method, "mwl")

@@ -82,6 +82,13 @@
   "method.angleAndInterval": "%1 (%2° / %3 min)",
   "method.hanafi": "%1 · Hanafi Asr",
 
+  "suggestion.region": "Suggested method for your region: %1",
+  "suggestion.anywhere": "Suggested method: %1",
+  "suggestion.meanwhile": "Used until you confirm: %1",
+  "suggestion.noRegion": "No method is known for your region.",
+  "suggestion.confirm": "Confirm",
+  "suggestion.choose": "Choose another",
+
   "settings.title": "Settings",
   "settings.back": "Back to the day",
   "settings.section.location": "Location",

@@ -57,14 +57,22 @@ Swahili, Russian and German.
   in the settings view: what you type goes to Open-Meteo, nothing else, and
   never in the background. The location comes from your settings or from
   Omarchy's weather location, never from IP geolocation.
-- **Calculation methods**: 23 authorities, Muslims of France at 12° (the
-  default), Muslim World League, ISNA, Egypt, Karachi, Umm al-Qura, Gulf
+- **Calculation methods**: 23 authorities, Muslims of France at 12°, Muslim
+  World League, ISNA, Egypt, Karachi, Umm al-Qura, Gulf
   region, Kuwait, Qatar, Dubai, Singapore (MUIS), Malaysia (JAKIM),
   Indonesia (Kemenag), Diyanet, Russia, Jordan, Lisbon, Tunisia, Algeria,
   Morocco, the Moonsighting Committee (seasonal Fajr and Isha, after the
   general, red or white twilight), Tehran and Jafari, or custom angles.
   Shafi'i or Hanafi Asr. A per-prayer offset in minutes lets you match your
   mosque's timetable.
+- **The method of your region**: on first launch, the panel suggests the
+  method usually followed in the country of your computer's time zone
+  (Diyanet in Turkey, Kemenag in Indonesia, ISNA in the United States, the
+  Muslim World League where no method is known). The time zone is read on
+  your computer, from the one set in Omarchy's menu; nothing is sent. Confirm applies it; Choose another opens the
+  method in the settings view. Until you choose, the times follow the
+  Muslim World League. Nothing is decided for you, and once chosen, the
+  suggestion does not come back.
 - **Several monitors, suspend**: a single notification even with several
   monitors, and no burst of notifications on wake-up.
 - **Your language**: the bar, the panel, the notifications and the command
@@ -121,7 +129,8 @@ If `omarchy plugin remove` does not find it, delete
 `omarchy-shell shell rescanPlugins`.
 
 Your settings (`~/.config/salat/config.json`) and the record of notifications
-already sent are kept: they do not depend on the plugin id. If a keyboard
+already sent are kept: they do not depend on the plugin id. The method in
+your settings counts as chosen: the panel suggests no other. If a keyboard
 shortcut runs `omarchy-shell salat.horaires toggle`, change it to
 `omarchy-shell io.github.medafkir.salat toggle`.
 
@@ -205,7 +214,8 @@ Escape or Tab gives the keys back to the view.
 | Key | Values | Default | Purpose |
 |---|---|---|---|
 | `location` | `{ "source", "name", "latitude", "longitude" }`; `source`: `omarchy`, `search`, `coordinates` | `omarchy`, empty | Your location: Omarchy's weather location, a city found by the search, or coordinates typed. Complete coordinates are used whatever the source; without them, Omarchy's weather location |
-| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `moonsighting`, `tehran`, `jafari`, `custom` | `france12` | Calculation method |
+| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `moonsighting`, `tehran`, `jafari`, `custom` | `mwl` | Calculation method |
+| `methodConfirmed` | `true`, `false` | `false` | Whether you chose the method; while `false`, the panel suggests the one of your time zone's country. A file without it that names a method, such as v0.1's, counts as chosen, and so does any method other than `mwl` |
 | `custom` | `{ "fajrAngle", "ishaAngle", "ishaInterval" }` | 12°, 12°, 0 | Angles used when `method` is `custom`; `ishaInterval` (minutes after Maghrib) replaces the Isha angle when greater than 0 |
 | `asr` | `shafi`, `hanafi` | `shafi` | Asr calculation |
 | `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Safety bound when dawn never "begins" (summer, high latitudes); `moonsighting` has its own seasonal bounds instead |
@@ -224,8 +234,10 @@ Escape or Tab gives the keys back to the view.
 
 ### Which method should I choose?
 
-Your mosque's. In France, many mosques use **Muslims of France (12°)**,
-others the **Muslim World League (18° / 17°)** or their own settings. If your
+Your mosque's. The method the panel suggests on first launch is the one
+usually followed in your region, a good start. In France, many mosques use
+**Muslims of France (12°)**, others the **Muslim World League (18° / 17°)**
+or their own settings. If your
 times differ from your mosque's by a few minutes, correct them with the
 shifts in the settings view's Prayers table (`offsets` in the file).
 
@@ -336,6 +348,25 @@ settings.
     Weather: Omarchy's weather location is in use again. In French and in
     Arabic, the places are named in that language, the view mirrored in
     Arabic.
+15. Move `~/.config/salat/config.json` aside (`mv` it to `/tmp`) and run
+    `omarchy-shell salat reload`: the file comes back with
+    `"method": "mwl"` and `"methodConfirmed": false`. With the time zone
+    Europe/Paris, the day view suggests Muslims of France in every
+    language, says the times use the Muslim World League until you
+    confirm, and the footer shows the Muslim World League. Set the time
+    zone to Europe/Istanbul from Omarchy's menu (or
+    `sudo timedatectl set-timezone Europe/Istanbul`), close and reopen the
+    panel: it suggests Diyanet; to Europe/Berlin: the Muslim World League,
+    no method being known for the region. Walk the two buttons with
+    `h`/`l` and press Enter on Choose another: the settings view opens with
+    the cursor on the method. Escape, then click Confirm: the suggestion is
+    gone, the footer and the bar follow the method, and the file holds it
+    with `"methodConfirmed": true`; restart the shell, change the time zone
+    again: it does not come back. Do it again in French and in Arabic, the
+    buttons mirrored, and once more choosing the Muslim World League from
+    the method list: that counts as chosen too. Put your time zone and your
+    own file back: a v0.1 file, or one with a method and no
+    `methodConfirmed`, shows no suggestion.
 
 ## Translations
 
@@ -406,6 +437,7 @@ lib/Model.js         settings, location, day of prayers, sky, texts, city search
                      notification decisions
 lib/PrayerTimes.js   astronomical engine, internal to Model
 lib/Hijri.js         Hijri calendar (Umm al-Qura table, tabular outside), internal to Model
+lib/TimeZones.js     the country of a time zone, for the suggested method, internal to Model
 test/                node tests
 ```
 
@@ -417,6 +449,11 @@ test/                node tests
 - If the sun does not rise or set (polar regions), no times are shown.
 - The Grand Mosque of Paris does not publish its calculation angles: start
   from a close method and adjust with `offsets`.
+- The suggested method follows your computer's time zone, not your
+  language: Omarchy ties its region to the language (American English for
+  every English speaker), which says nothing of where you live. A time zone
+  set to UTC, or to a country without a method of its own, suggests the
+  Muslim World League.
 
 ## License and credits
 

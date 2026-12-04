@@ -16,8 +16,10 @@ const ar = lookup("ar")
 
 const PARIS = { name: "Paris", latitude: 48.8566, longitude: 2.3522 }
 
+// The times below were worked out with the Muslims of France's method, the
+// default before the method suggestion (test/suggestion.test.js).
 function config(overrides) {
-  return Model.normalize(Object.assign(Model.defaults(), overrides || {}))
+  return Model.normalize(Object.assign(Model.defaults(), { method: "france12" }, overrides || {}))
 }
 
 function at(y, m, d, h, min, s) {
@@ -40,7 +42,7 @@ module.exports = function run(report) {
   const d = Model.defaults()
   assert.deepStrictEqual(Model.normalize({}), d)
   assert.strictEqual(Model.parseConfig("{ not json"), null)
-  assert.strictEqual(Model.parseConfig('{"method": "unknown"}').method, "france12")
+  assert.strictEqual(Model.parseConfig('{"method": "unknown"}').method, "mwl")
   assert.strictEqual(Model.parseConfig('{"offsets": {"fajr": 500}}').offsets.fajr, 60)
   assert.strictEqual(Model.parseConfig('{"location": {"latitude": 200, "longitude": 2}}').location.latitude, null)
   assert.strictEqual(Model.parseConfig('{"notifications": {"prayers": {"asr": false}}}').notifications.prayers.asr, false)
