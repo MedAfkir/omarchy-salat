@@ -622,8 +622,16 @@ module.exports = function run(report) {
   assert.strictEqual(Model.methodLabel(custom, fr), "Personnalisée (15° / 13,5°)")
   assert.strictEqual(Model.methodLabel(config({ asr: "hanafi" }), en), "Muslims of France (12°) · Hanafi Asr")
   assert.strictEqual(Model.methodLabel(config({ asr: "hanafi" }), fr), "Musulmans de France (12°) · Asr hanafite")
+  // The methods with a Maghrib by angle or by minutes after sunset, Isha by
+  // minutes after that Maghrib.
+  assert.strictEqual(Model.methodLabel(config({ method: "tehran" }), en), "Institute of Geophysics, Tehran (17.7° / 14°)")
+  assert.strictEqual(Model.methodLabel(config({ method: "jafari" }), fr), "Jafari, Institut Leva, Qom (16° / 14°)")
+  assert.strictEqual(Model.methodLabel(config({ method: "portugal" }), en), "Islamic Community of Lisbon (18° / 77 min)")
+  assert.strictEqual(Model.methodLabel(config({ method: "morocco" }), ar), "المغرب (19° / 17°)")
+  assert.strictEqual(Model.methodLabel(config({ method: "gulf" }), fr), "Région du Golfe (19,5° / 90 min)")
   for (const method of Model.METHOD_KEYS)
-    assert.doesNotMatch(Model.methodLabel(config({ method }), en), /^method\./, `${method} has an English name`)
+    for (const tr of [en, fr, ar])
+      assert.doesNotMatch(Model.methodLabel(config({ method }), tr), /^method\./, `${method} has a name in ${tr.language}`)
 
   assert.strictEqual(Model.noLocationText(en),
     "No location set.\n\nSearch for your city in the settings (the gear below), set latitude and longitude in "
@@ -653,7 +661,13 @@ module.exports = function run(report) {
   assert.strictEqual(Model.commandToday(afternoon, ar),
     "الفجر 07:05  الشروق 08:21  الظهر 12:39  العصر 14:37  المغرب 16:57  العشاء 18:13")
   assert.strictEqual(Model.commandToday(null, ar), "لم يُحدَّد أي موقع")
-  report("command line: next and today, English, French, Arabic")
+  // Another method, other times: the Muslim World League's Maghrib at sunset,
+  // Tehran's when the sun stands 4.5° below the horizon, 26 minutes later in
+  // Paris on 30 November (adhan-js's times).
+  const todayBy = (method) => Model.commandToday(Model.buildDay(at(2026, 11, 30, 14, 0), config({ location: PARIS, method }), loc), en)
+  assert.strictEqual(todayBy("mwl"), "Fajr 06:27  Sunrise 08:21  Dhuhr 12:40  Asr 14:37  Maghrib 16:57  Isha 18:44")
+  assert.strictEqual(todayBy("tehran"), "Fajr 06:29  Sunrise 08:21  Dhuhr 12:39  Asr 14:37  Maghrib 17:23  Isha 18:26")
+  report("command line: next and today, English, French, Arabic; today follows the method")
 
   // ---- notifications
   const schedule = afternoon.schedule

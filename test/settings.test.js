@@ -129,7 +129,9 @@ module.exports = function run(report) {
   // Every method, then Custom; two Asr schools; three high-latitude rules.
   const field = (config, path) => Model.calculationFields(config).find((f) => f.path === path)
   assert.deepStrictEqual(field(start, "method").options,
-    ["france12", "mwl", "isna", "egypt", "karachi", "ummalqura", "kuwait", "qatar", "dubai", "turkey", "custom"])
+    ["france12", "mwl", "isna", "egypt", "karachi", "ummalqura", "gulf", "kuwait", "qatar", "dubai", "singapore",
+      "malaysia", "indonesia", "turkey", "russia", "jordan", "portugal", "tunisia", "algeria", "morocco", "tehran",
+      "jafari", "custom"])
   assert.deepStrictEqual(field(start, "asr").options, ["shafi", "hanafi"])
   assert.deepStrictEqual(field(start, "highLatitudeRule").options, ["middleOfTheNight", "seventhOfTheNight", "twilightAngle"])
   assert.deepStrictEqual(field(custom, "custom.isha").options, ["angle", "interval"])
@@ -159,7 +161,8 @@ module.exports = function run(report) {
   }
   assert.strictEqual(stepped(start, "method", 1), "mwl")
   assert.strictEqual(stepped(start, "method", -1), "france12", "the first method stays")
-  assert.strictEqual(stepped(Model.applySetting(start, "method", "turkey").config, "method", 1), "custom")
+  assert.strictEqual(stepped(Model.applySetting(start, "method", "turkey").config, "method", 1), "russia")
+  assert.strictEqual(stepped(Model.applySetting(start, "method", "jafari").config, "method", 1), "custom")
   assert.strictEqual(stepped(custom, "method", 1), "custom", "Custom, the last, stays")
   assert.strictEqual(stepped(start, "asr", 1), "hanafi")
   assert.strictEqual(stepped(start, "highLatitudeRule", 1), "seventhOfTheNight")
