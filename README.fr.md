@@ -61,13 +61,14 @@ malais, ourdou, persan, bengali, ouzbek, swahili, russe et allemand.
   tapez part chez Open-Meteo, rien d'autre, et jamais en arrière-plan. La
   position vient de vos réglages ou de la position météo d'Omarchy, jamais
   d'une géolocalisation par adresse IP.
-- **Méthodes de calcul** : 22 autorités, Musulmans de France à 12° (par
+- **Méthodes de calcul** : 23 autorités, Musulmans de France à 12° (par
   défaut), Ligue islamique mondiale, ISNA, Égypte, Karachi, Umm al-Qura,
   région du Golfe, Koweït, Qatar, Dubaï, Singapour (MUIS), Malaisie (JAKIM),
   Indonésie (Kemenag), Diyanet, Russie, Jordanie, Lisbonne, Tunisie, Algérie,
-  Maroc, Téhéran et Jafari, ou des angles personnalisés. Asr chaféite ou
-  hanafite. Un décalage en minutes par prière permet de s'aligner sur le
-  calendrier de votre mosquée.
+  Maroc, Moonsighting Committee (Fajr et Icha saisonniers, après le
+  crépuscule général, rouge ou blanc), Téhéran et Jafari, ou des angles
+  personnalisés. Asr chaféite ou hanafite. Un décalage en minutes par prière
+  permet de s'aligner sur le calendrier de votre mosquée.
 - **Plusieurs écrans, mise en veille** : une seule notification même avec
   plusieurs écrans, et pas de rafale de notifications au réveil.
 - **Votre langue** : la barre, le panneau, les notifications et la ligne de
@@ -213,10 +214,11 @@ choisit un, et Échap ou Tab rendent les touches à la vue.
 | Clé | Valeurs | Par défaut | Rôle |
 |---|---|---|---|
 | `location` | `{ "source", "name", "latitude", "longitude" }` ; `source` : `omarchy`, `search`, `coordinates` | `omarchy`, vide | Votre position : la position météo d'Omarchy, une ville trouvée par la recherche, ou des coordonnées saisies. Des coordonnées complètes servent quelle que soit la source ; sans elles, la position météo d'Omarchy |
-| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `tehran`, `jafari`, `custom` | `france12` | Méthode de calcul |
+| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `moonsighting`, `tehran`, `jafari`, `custom` | `france12` | Méthode de calcul |
 | `custom` | `{ "fajrAngle", "ishaAngle", "ishaInterval" }` | 12°, 12°, 0 | Angles utilisés quand `method` vaut `custom` ; `ishaInterval` (minutes après le Maghrib) remplace l'angle de l'Icha s'il est supérieur à 0 |
 | `asr` | `shafi`, `hanafi` | `shafi` | Calcul de l'Asr |
-| `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Borne de sécurité quand l'aube ne « commence » jamais (été, hautes latitudes) |
+| `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Borne de sécurité quand l'aube ne « commence » jamais (été, hautes latitudes) ; `moonsighting` a ses propres bornes saisonnières à la place |
+| `shafaq` | `general`, `ahmer`, `abyad` | `general` | Avec `moonsighting`, le crépuscule qui finit à l'Icha : général, rouge (chaféites, malékites, hanbalites) ou blanc (hanafites) |
 | `offsets` | minutes par prière, de -60 à 60 | 0 | Décalage manuel, par exemple `"isha": 5` |
 | `display` | `both`, `time`, `countdown` | `both` | `Asr 15:42 · 1h12`, `Asr 15:42` ou `Asr dans 1h12` |
 | `prayerNames` | `local`, `arabic`, `transliteration` | `local` | Noms des prières dans les mots de votre langue, en écriture arabe, ou en Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha, Jumu'a quelle que soit la langue |

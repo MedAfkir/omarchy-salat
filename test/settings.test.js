@@ -38,11 +38,25 @@ module.exports = function run(report) {
     assert.strictEqual(ruled.config.asr, "hanafi")
   }
   assert.strictEqual(Model.applySetting(start, "highLatitudeRule", "angleBased").config.highLatitudeRule, "middleOfTheNight")
+  // The Moonsighting Committee's twilight: general, red or white.
+  const moonsighting = Model.applySetting(start, "method", "moonsighting").config
+  assert.strictEqual(moonsighting.shafaq, "general")
+  for (const shafaq of ["ahmer", "abyad", "general"]) {
+    const twilight = Model.applySetting(moonsighting, "shafaq", shafaq)
+    assert.strictEqual(twilight.problem, null, shafaq)
+    assert.strictEqual(twilight.config.shafaq, shafaq)
+    assert.strictEqual(twilight.config.method, "moonsighting")
+  }
+  const blue = Model.applySetting(moonsighting, "shafaq", "azraq")
+  assert.strictEqual(blue.problem.path, "shafaq")
+  assert.strictEqual(blue.config.shafaq, "general")
+  assert.strictEqual(Model.parseConfig('{"method": "moonsighting", "shafaq": "ahmer"}').shafaq, "ahmer", "from the file")
+  assert.strictEqual(Model.parseConfig('{"method": "moonsighting", "shafaq": "red"}').shafaq, "general", "unknown in the file")
   // A path the view does not change is refused, not written.
   const stranger = Model.applySetting(start, "location.name", "Paris")
   assert.strictEqual(stranger.problem.path, "location.name")
   assert.strictEqual(stranger.config.location.name, "")
-  report("Asr school and high-latitude rule: applied; an unknown value or setting refused")
+  report("Asr school, high-latitude rule, shafaq: applied; an unknown value or setting refused")
 
   // ---- custom angles, typed in a field: the Custom method takes them
   const custom = Model.applySetting(start, "method", "custom").config
@@ -126,14 +140,20 @@ module.exports = function run(report) {
     ["calculation", "custom.isha"], ["calculation", "custom.ishaAngle"]].concat(AFTER_METHOD))
   assert.deepStrictEqual(listed(byMinutes.config), [["calculation", "method"], ["calculation", "custom.fajrAngle"],
     ["calculation", "custom.isha"], ["calculation", "custom.ishaInterval"]].concat(AFTER_METHOD))
-  // Every method, then Custom; two Asr schools; three high-latitude rules.
+  // The Moonsighting Committee: its twilight, and no high-latitude rule, which
+  // its seasonal rules replace.
+  assert.deepStrictEqual(listed(moonsighting), [["calculation", "method"], ["calculation", "shafaq"],
+    ["calculation", "asr"]].concat(OFFSETS.map((p) => ["offsets", p])))
+  // Every method, then Custom; two Asr schools; three high-latitude rules;
+  // three twilights for the Moonsighting Committee.
   const field = (config, path) => Model.calculationFields(config).find((f) => f.path === path)
   assert.deepStrictEqual(field(start, "method").options,
     ["france12", "mwl", "isna", "egypt", "karachi", "ummalqura", "gulf", "kuwait", "qatar", "dubai", "singapore",
-      "malaysia", "indonesia", "turkey", "russia", "jordan", "portugal", "tunisia", "algeria", "morocco", "tehran",
-      "jafari", "custom"])
+      "malaysia", "indonesia", "turkey", "russia", "jordan", "portugal", "tunisia", "algeria", "morocco",
+      "moonsighting", "tehran", "jafari", "custom"])
   assert.deepStrictEqual(field(start, "asr").options, ["shafi", "hanafi"])
   assert.deepStrictEqual(field(start, "highLatitudeRule").options, ["middleOfTheNight", "seventhOfTheNight", "twilightAngle"])
+  assert.deepStrictEqual(field(moonsighting, "shafaq").options, ["general", "ahmer", "abyad"])
   assert.deepStrictEqual(field(custom, "custom.isha").options, ["angle", "interval"])
   // The values, from the settings file as it was last read: an edit by hand
   // shows in the view.
@@ -148,8 +168,8 @@ module.exports = function run(report) {
   // A number field, or a choice among its options.
   assert.deepStrictEqual(["custom.fajrAngle", "custom.isha", "custom.ishaAngle", "offsets.asr", "highLatitudeRule"]
     .map((path) => field(custom, path).kind), ["number", "choice", "number", "number", "choice"])
-  report("fields: method, custom angles for Custom alone, Isha's angle or minutes, Asr, high latitudes, offsets; "
-    + "every method listed; values from the file, hand edits included")
+  report("fields: method, custom angles for Custom alone, Isha's angle or minutes, the Moonsighting Committee's "
+    + "twilight in place of high latitudes, Asr, offsets; every method listed; values from the file, hand edits included")
 
   // ---- a step from the keyboard (h and l, the arrows): the next or the
   // previous option, staying at the ends; half a degree, or a minute,
@@ -235,9 +255,14 @@ module.exports = function run(report) {
   assert.deepStrictEqual(choices(start, "highLatitudeRule", fr), ["Milieu de la nuit", "Septième de la nuit", "Angle du crépuscule"])
   assert.deepStrictEqual(choices(custom, "custom.isha", ar), ["الزاوية", "دقائق"])
   assert.deepStrictEqual(choices(start, "method", en).slice(0, 2), ["Muslims of France", "Muslim World League"])
+  assert.deepStrictEqual(choices(moonsighting, "shafaq", en), ["General", "Red (ahmer)", "White (abyad)"])
+  assert.deepStrictEqual(choices(moonsighting, "shafaq", fr), ["Général", "Rouge (ahmer)", "Blanc (abyad)"])
+  assert.deepStrictEqual(choices(moonsighting, "shafaq", ar), ["عام", "الأحمر", "الأبيض"])
+  assert.deepStrictEqual([en, fr, ar].map((tr) => Model.fieldLabel(field(moonsighting, "shafaq"), tr)),
+    ["Isha twilight (shafaq)", "Crépuscule de l'Icha (chafaq)", "شفق العشاء"])
   // Every option of every field reads in English, French and Arabic.
   for (const tr of [en, fr, ar])
-    for (const config of [start, custom, byMinutes.config])
+    for (const config of [start, custom, byMinutes.config, moonsighting])
       for (const f of Model.calculationFields(config)) {
         assert.doesNotMatch(Model.fieldLabel(f, tr), /^(settings|prayer)\./, `${tr.language} ${f.path}`)
         for (const option of f.options || [])

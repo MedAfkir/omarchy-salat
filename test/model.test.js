@@ -629,6 +629,9 @@ module.exports = function run(report) {
   assert.strictEqual(Model.methodLabel(config({ method: "portugal" }), en), "Islamic Community of Lisbon (18° / 77 min)")
   assert.strictEqual(Model.methodLabel(config({ method: "morocco" }), ar), "المغرب (19° / 17°)")
   assert.strictEqual(Model.methodLabel(config({ method: "gulf" }), fr), "Région du Golfe (19,5° / 90 min)")
+  // The Moonsighting Committee: 18°, within its seasonal bounds.
+  assert.strictEqual(Model.methodLabel(config({ method: "moonsighting" }), en), "Moonsighting Committee (18°)")
+  assert.strictEqual(Model.methodLabel(config({ method: "moonsighting", shafaq: "abyad" }), ar), "لجنة رؤية الهلال العالمية (18°)")
   for (const method of Model.METHOD_KEYS)
     for (const tr of [en, fr, ar])
       assert.doesNotMatch(Model.methodLabel(config({ method }), tr), /^method\./, `${method} has a name in ${tr.language}`)

@@ -57,12 +57,14 @@ Swahili, Russian and German.
   in the settings view: what you type goes to Open-Meteo, nothing else, and
   never in the background. The location comes from your settings or from
   Omarchy's weather location, never from IP geolocation.
-- **Calculation methods**: 22 authorities, Muslims of France at 12° (the
+- **Calculation methods**: 23 authorities, Muslims of France at 12° (the
   default), Muslim World League, ISNA, Egypt, Karachi, Umm al-Qura, Gulf
   region, Kuwait, Qatar, Dubai, Singapore (MUIS), Malaysia (JAKIM),
   Indonesia (Kemenag), Diyanet, Russia, Jordan, Lisbon, Tunisia, Algeria,
-  Morocco, Tehran and Jafari, or custom angles. Shafi'i or Hanafi Asr. A
-  per-prayer offset in minutes lets you match your mosque's timetable.
+  Morocco, the Moonsighting Committee (seasonal Fajr and Isha, after the
+  general, red or white twilight), Tehran and Jafari, or custom angles.
+  Shafi'i or Hanafi Asr. A per-prayer offset in minutes lets you match your
+  mosque's timetable.
 - **Several monitors, suspend**: a single notification even with several
   monitors, and no burst of notifications on wake-up.
 - **Your language**: the bar, the panel, the notifications and the command
@@ -203,10 +205,11 @@ Escape or Tab gives the keys back to the view.
 | Key | Values | Default | Purpose |
 |---|---|---|---|
 | `location` | `{ "source", "name", "latitude", "longitude" }`; `source`: `omarchy`, `search`, `coordinates` | `omarchy`, empty | Your location: Omarchy's weather location, a city found by the search, or coordinates typed. Complete coordinates are used whatever the source; without them, Omarchy's weather location |
-| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `tehran`, `jafari`, `custom` | `france12` | Calculation method |
+| `method` | `france12`, `mwl`, `isna`, `egypt`, `karachi`, `ummalqura`, `gulf`, `kuwait`, `qatar`, `dubai`, `singapore`, `malaysia`, `indonesia`, `turkey`, `russia`, `jordan`, `portugal`, `tunisia`, `algeria`, `morocco`, `moonsighting`, `tehran`, `jafari`, `custom` | `france12` | Calculation method |
 | `custom` | `{ "fajrAngle", "ishaAngle", "ishaInterval" }` | 12°, 12°, 0 | Angles used when `method` is `custom`; `ishaInterval` (minutes after Maghrib) replaces the Isha angle when greater than 0 |
 | `asr` | `shafi`, `hanafi` | `shafi` | Asr calculation |
-| `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Safety bound when dawn never "begins" (summer, high latitudes) |
+| `highLatitudeRule` | `middleOfTheNight`, `seventhOfTheNight`, `twilightAngle` | `middleOfTheNight` | Safety bound when dawn never "begins" (summer, high latitudes); `moonsighting` has its own seasonal bounds instead |
+| `shafaq` | `general`, `ahmer`, `abyad` | `general` | With `moonsighting`, the twilight that ends at Isha: general, red (Shafi'i, Maliki, Hanbali) or white (Hanafi) |
 | `offsets` | minutes per prayer, from -60 to 60 | 0 | Manual offset, for example `"isha": 5` |
 | `display` | `both`, `time`, `countdown` | `both` | `Asr 15:42 · 1h12`, `Asr 15:42` or `Asr in 1h12` |
 | `prayerNames` | `local`, `arabic`, `transliteration` | `local` | Prayer names in your language's words, in Arabic script, or as Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha, Jumu'a, whatever the language |
